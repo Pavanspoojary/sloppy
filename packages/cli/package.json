@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@sloppy-ai/core": "^1.4.0",
-    "@sloppy-ai/mcp": "^1.1.0",
+    "@sloppy-ai/mcp": "^1.4.0",
     "@sloppy-ai/verify": "^1.4.0"
   },
   "devDependencies": {

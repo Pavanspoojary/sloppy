@@ -2,7 +2,7 @@
 name: sloppy-code
 description: Specialist anti-slop skill for React/TypeScript component architecture, accessibility semantics, dead placeholder cleanup, and code comment hygiene. Load on-demand when writing component code, refactoring logic, or auditing comments.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
 ---
 
 # Sloppy Code: Component Semantics, Accessibility & Comment Hygiene
