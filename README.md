@@ -234,10 +234,14 @@ While `npx @sloppy-ai/cli@latest setup --write` configures clients automatically
 | `rubric` | `sloppy rubric <file> [--strict]` | 10-dimension craft rubric score (0-100) and certification grade (A+ to F). |
 | `plan` | `sloppy plan <file>` | Structured repair plan with confidence levels and patch diffs. |
 | `fix` | `sloppy fix <file> [--write] [--diff] [--stdin] [--only <ids>]` | Syntax-validated auto-repair with wiring protection. |
-| `verify` | `sloppy verify [target] [--multi-width] [--a11y] [--motion <spec.json>]` | Multi-width responsive, contrast, and motion verification. |
+| `verify` | `sloppy verify [target] [--multi-width] [--a11y] [--tells] [--motion <spec.json>]` | Multi-width responsive, contrast, rendered tells, and motion verification. Rendered tells are advisory. |
+| `review` | `sloppy review <url>` | Capture desktop/tablet/mobile screenshots and a fresh-context reviewer prompt. |
+| `eval` | `sloppy eval <file.json>` | Summarize blinded pair picks and per-rule precision/recall. |
+| `review` | `sloppy review <url> [--out <directory>]` | Capture desktop, tablet, and phone screenshots with a self-contained fresh-context review prompt. |
+| `eval` | `sloppy eval <results.json>` | Summarize blinded preferences and labeled detector precision/recall, without a composite quality score. |
 | `archetypes` | `sloppy archetypes` | List the 10 synthesized multi-library master archetypes. |
 | `create` | `sloppy create <archetype>` | Scaffold a master archetype into your component directory. |
-| `looks` | `sloppy looks [--next]` | Display tokens or deal fresh material from anti-repetition memory. |
+| `looks` | `sloppy looks [--next]` | Display tokens or deal fresh material from anti-repetition memory. `sloppy init --look <name>` writes a machine-checkable material contract. |
 | `init` | `sloppy init [--from <url>]` | Scaffold React kit, or extract design DNA from live URL into config and `DESIGN.md`. |
 | `hook` | `sloppy hook install [--cursor\|--claude\|--git]` | Install lightweight sub-30ms Floor checks for edit-time validation. |
 | `dev` | `sloppy dev` | Launch the local visual comparison studio on port 1355. |
@@ -333,6 +337,7 @@ Published under the `@sloppy-ai` npm organization:
 * [Formal AI Slop Catalog](docs/AI_SLOP_CATALOG.md) - Complete classification taxonomy and specimen analysis.
 * [Rules & Evidence Reference](docs/RULES.md) - Evidence kinds, confidence ratings, and false-positive controls.
 * [Playbook & Gap Map](docs/PLAYBOOK_GAP_MAP.md) - Capability boundaries and verification roadmap.
+* [Rule Benchmark Results](benchmarks/results.md) - Per-rule precision and recall over the labelled fixtures, with the sample size stated.
 * [Motion Review Manual](skills/sloppy/references/motion-review.md) - Causality, timing, easing, and reduced-motion standards.
 * [Standalone Prompt (`sloppy.md`)](sloppy.md) - Zero-install system instructions for ChatGPT, Claude.ai, v0, and Bolt.
 

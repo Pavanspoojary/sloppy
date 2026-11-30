@@ -9,7 +9,7 @@ honest about what Sloppy can and cannot evidence today. Update it when a gap clo
 | :--- | :--- | :--- | :--- |
 | Static/source | Tag, class, attribute, text, and comment scanning. Findings now carry file, line, selector, confidence, evidence kind, and applicability notes. | `packages/core/src/linter/index.ts`, `rule-metadata.ts` | Cross-file semantics and type inference remain out of scope. |
 | Browser/DOM/computed | Multi-width overflow, rendered contrast, and rendered accessibility (names, labels, focus visibility, tab-sequence order, 24x24 target size with spacing exception, aria references, duplicate ids, 320px reflow, 200% text resize clipping, reduced motion) via Playwright. Motion budget probes measure infinite autoplay with no pause control and interaction transitions at 600ms or more. Declared motion interactions are executed from a spec and checked for post-settle handoff shift, anchor drift, stuck finite transitions, and half-recovered interruptions; every declared interaction is re-run under `prefers-reduced-motion: reduce` to check leftover travel, a deleted state change, and loops that keep running. First paint is also rendered with JavaScript disabled, and declared interactions may open and close from the keyboard. Static fallback is labeled and never reports a pass. | `packages/verify/multi-width.mjs`, `accessibility.mjs`, `motion-interactions.mjs` | Interaction coverage is limited to what a spec declares; it does not discover flows or assert application semantics. Focus order and text-resize checks are heuristics with medium/low confidence, not full conformance evidence. Frame-budget evidence is low-confidence and not a CI threshold. |
-| Visual/perceptual | None in the core scanner. The rubric is a source heuristic, not a screenshot judgment. | `packages/core/src/linter/rubric.ts` | No screenshot regions, DOM anchors, or human-calibrated visual model. |
+| Visual/perceptual | Deterministic rendered tell pass (`verify --tells`): computed background gradients, gradient text fills, emerald accent clusters on dark grounds, radius uniformity, backdrop-blur count, coloured glow shadows, and uniform card rows, each with selector and viewport evidence. The rubric is still a source heuristic. | `packages/verify/tells.mjs` | No screenshot regions, no perceptual model, no human calibration. Thresholds are conservative heuristics, not proven gates. |
 | Standards | Source findings cite WCAG 1.4.3, 4.1.2, and 2.1.1. Rendered checks cite 4.1.2, 3.3.2, 2.4.3, 2.4.7, 2.5.8, 1.4.10, and 1.4.4. Reduced-motion evidence is collected but classified as craft, not conformance. | `rule-metadata.ts`, `accessibility.mjs` | Focus appearance (2.4.11/2.4.13), full keyboard task completion, and non-heuristic 1.4.4 verification are not covered. |
 | Runtime | `verify` fails closed when the browser is unavailable; no console/network/layout-shift collection. | `packages/verify/browser.mjs` | Add runtime logs and deterministic task assertions. |
 
@@ -64,11 +64,17 @@ syntax, but a visual regression is still a human decision.
 
 ## 6. Benchmarks
 
-- `benchmarks/fixtures/` has two real-world-style specimens (v0 dashboard, Bolt pricing).
+- `benchmarks/fixtures/` holds five labelled specimens (v0 dashboard, Bolt pricing,
+  Gen-2 emerald, and two legitimate counterexamples).
 - `benchmarks/manifest.json` records what is known about provenance and license status.
-- There is no stratified dataset, blinded pairwise review, precision/recall history,
-  or task-completion harness yet. Do not quote benchmark numbers until those exist.
-- Existing tests are regression fixtures, not a quality benchmark.
+- `npm run bench:rules` (`scripts/benchmark.mjs`) turns the manifest into per-rule
+  precision and recall, writes `benchmarks/rule-labels.json`, `benchmarks/results.md`, and a
+  source-specimen gallery at `benchmarks/gallery.html`.
+- Five fixtures cannot calibrate a rule. Precision below 1 on a rule with a negative
+  case is a real false-positive signal to investigate; `n/a` means no negative case
+  exists yet. Do not quote these numbers as a quality claim.
+- Blinded pair scoring exists in `sloppy eval` but no humans have scored pairs yet.
+- Existing tests remain regression fixtures, not a quality benchmark.
 
 ## 7. Deliberate non-goals
 
@@ -96,10 +102,13 @@ and can repeat runs into a stable baseline. The research and remaining motion ro
 live in `docs/MOTION_RESEARCH.md`.
 
 1. Done: deterministic motion interaction evidence. A declared spec (`trigger`, `target`, `anchor`, optional `closeTrigger`) runs menu, tab, form, and filter changes and reports post-settle handoff shift, anchor drift, stuck transitions, and half-recovered interruptions. `sloppy init` now scaffolds a starter spec and `DESIGN.md` motion lock, and an absent selector is reported as `motion.missingSelector` instead of a pass. Remaining scope: loading/empty/error state transitions and declared keyboard paths. Layout shift is collected as craft evidence; a calibrated threshold is still pending.
-2. Add screenshot capture with DOM anchors and viewport metadata; keep visual
-   findings in Reflex/Finish until calibrated.
-3. Build the stratified benchmark manifest and record precision/false-positive
-   counts per rule before adding more aesthetic heuristics.
+2. Done (first slice): rendered tells pass (`verify --tells`) reads computed styles and
+   geometry for gradient fills, accent clusters, radius uniformity, blur count, glow
+   shadows, and uniform card rows. Remaining: screenshot capture with DOM anchors and
+   viewport metadata, kept in Reflex/Finish until calibrated.
+3. Done (harness): stratified fixture labelling is still pending, but per-rule
+   precision/recall and false-positive counts now exist over five fixtures. Expand the
+   labelled set before tightening any threshold.
 4. Add before/after repair evidence and rollback when a Floor or interaction
    regression appears.
 5. Replace the focus-order and text-resize heuristics with calibrated checks once

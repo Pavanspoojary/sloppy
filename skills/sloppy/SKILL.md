@@ -83,9 +83,19 @@ sloppy audit src/ --code --strict --compact --json
 sloppy audit src/Hero.tsx --mode after && sloppy fix src/Hero.tsx --only 1,3 --write
 sloppy verify http://127.0.0.1:1355 --a11y --multi-width
 sloppy verify http://127.0.0.1:1355 --motion sloppy.motion.json
-sloppy init [--from <url>] && sloppy hook install   # also writes DESIGN.md and sloppy.motion.json
-sloppy libs && sloppy list motion && sloppy looks --next
+sloppy brief "<project brief>" --write && sloppy looks --deal
+sloppy init --look <name>                       # writes palette, type, density, layout and motion contract
+sloppy verify http://127.0.0.1:1355 --tells     # advisory rendered checks at desktop/tablet/phone
+sloppy review http://127.0.0.1:1355            # screenshots + self-contained fresh-context review prompt
+sloppy eval benchmarks/results.json             # blind preference + per-rule labeled metrics
+sloppy hook install && sloppy gate
+sloppy libs && sloppy list motion
 ```
+
+Rendered visual tells are craft signals. They do not fail `verify`; browser or target
+unavailability still exits with an error. Use `sloppy review` to capture the screenshots
+and hand `review.md` to a reviewer with no source-code context. Evaluation claims require
+the labeled protocol in `benchmarks/EVALUATION.md`; regression fixtures alone are not proof.
 
 ---
 

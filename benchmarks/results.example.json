@@ -1,0 +1,20 @@
+{
+  "pairs": [
+    {
+      "id": "sample-pair-01",
+      "pageType": "dashboard",
+      "picked": "A",
+      "A": "sloppy",
+      "B": "baseline"
+    }
+  ],
+  "rules": [
+    {
+      "rule": "VIS-02",
+      "cases": [
+        { "expected": true, "actual": true },
+        { "expected": false, "actual": false }
+      ]
+    }
+  ]
+}
