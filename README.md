@@ -235,8 +235,6 @@ While `npx @sloppy-ai/cli@latest setup --write` configures clients automatically
 | `plan` | `sloppy plan <file>` | Structured repair plan with confidence levels and patch diffs. |
 | `fix` | `sloppy fix <file> [--write] [--diff] [--stdin] [--only <ids>]` | Syntax-validated auto-repair with wiring protection. |
 | `verify` | `sloppy verify [target] [--multi-width] [--a11y] [--tells] [--motion <spec.json>]` | Multi-width responsive, contrast, rendered tells, and motion verification. Rendered tells are advisory. |
-| `review` | `sloppy review <url>` | Capture desktop/tablet/mobile screenshots and a fresh-context reviewer prompt. |
-| `eval` | `sloppy eval <file.json>` | Summarize blinded pair picks and per-rule precision/recall. |
 | `review` | `sloppy review <url> [--out <directory>]` | Capture desktop, tablet, and phone screenshots with a self-contained fresh-context review prompt. |
 | `eval` | `sloppy eval <results.json>` | Summarize blinded preferences and labeled detector precision/recall, without a composite quality score. |
 | `archetypes` | `sloppy archetypes` | List the 10 synthesized multi-library master archetypes. |

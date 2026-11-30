@@ -35,7 +35,7 @@ Already present in this checkout:
 - A fresh-review pack: `sloppy review <url>` captures three viewport screenshots and writes a self-contained prompt with the saved brief, design contract, and advisory findings.
 - An evaluation command: `sloppy eval <results.json>` reports blinded preference counts and per-rule precision/recall from labeled cases.
 
-The checkout also contains uncommitted feature work. These items are implemented here but are not yet a released or independently validated Sloppy version.
+These capabilities are present in the local branch. Type checks, the build, and unit suite pass; a human evaluation run is still needed before effectiveness claims.
 
 ## Remaining gaps
 
