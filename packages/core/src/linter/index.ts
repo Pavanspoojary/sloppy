@@ -119,14 +119,33 @@ export function isAiNarrationComment(text: string): { isSlop: boolean; reason?: 
   return { isSlop: false };
 }
 const purple = '(?:purple|violet|indigo|fuchsia)';
+const PURPLE_WORD_RE = /\b(?:purple|violet|indigo|fuchsia)\b/i;
+const PURPLE_STOP_RE = /(?:from|via|to)-(?:purple|indigo|violet|fuchsia)(?:-|\b)|(?:from|via|to)-\[#/i;
+const GRADIENT_BG_RE = /(?:bg-gradient-to-[\w-]+|bg-(?:radial|conic))/;
+const ARBITRARY_GRADIENT_RE = /(?:bg-)?\[(?:linear|radial|conic)-gradient\([^\]]*\)\]/gi;
+const HEX_COLOR_RE = /#([\da-f]{3}|[\da-f]{6})\b/ig;
+const RGBA_COLOR_RE = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/ig;
+const HSLA_COLOR_RE = /hsla?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%/ig;
+const SPACING_REGEXES: Record<string, RegExp> = {
+  p: /^p-(\d+(?:\.\d+)?)$/,
+  px: /^px-(\d+(?:\.\d+)?)$/,
+  py: /^py-(\d+(?:\.\d+)?)$/
+};
+const CRITERIA_MAP: Partial<Record<SlopViolationType, string>> = {
+  LOW_CONTRAST_GRAY: 'WCAG 1.4.3 Contrast (Minimum)',
+  FAKE_CONTROL_SLOP: 'WCAG 4.1.2 Name, Role, Value / 2.1.1 Keyboard',
+  SCROLL_HIJACKING: 'WCAG 2.1.1 Keyboard',
+  REDUCED_MOTION_BLINDNESS: 'WCAG 2.3.3 Animation from Interactions'
+};
+
 function containsPurpleColor(value: string): boolean {
-  if (new RegExp(`\\b${purple}\\b`, 'i').test(value)) return true;
+  if (PURPLE_WORD_RE.test(value)) return true;
   const colors: number[][] = [];
-  for (const m of value.matchAll(/#([\da-f]{3}|[\da-f]{6})\b/ig)) {
+  for (const m of value.matchAll(HEX_COLOR_RE)) {
     const raw = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; colors.push([0,2,4].map(i => parseInt(raw.slice(i, i + 2),16)));
   }
-  for (const m of value.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/ig)) colors.push([Number(m[1]),Number(m[2]),Number(m[3])]);
-  for (const m of value.matchAll(/hsla?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%/ig)) if (Number(m[1]) % 360 >= 250 && Number(m[1]) % 360 <= 340 && Number(m[2]) > 12) return true;
+  for (const m of value.matchAll(RGBA_COLOR_RE)) colors.push([Number(m[1]),Number(m[2]),Number(m[3])]);
+  for (const m of value.matchAll(HSLA_COLOR_RE)) if (Number(m[1]) % 360 >= 250 && Number(m[1]) % 360 <= 340 && Number(m[2]) > 12) return true;
   for (const rgb of colors) { const [r,g,b] = rgb.map(v => v / 255), max = Math.max(r,g,b), min = Math.min(r,g,b); let h = 0; if (max !== min) h = max === r ? 60 * (((g-b)/(max-min)) % 6) : max === g ? 60 * ((b-r)/(max-min)+2) : 60 * ((r-g)/(max-min)+4); if (h < 0) h += 360; if (h >= 250 && h <= 340 && max - min > 0.12) return true; }
   return false;
 }
@@ -167,7 +186,11 @@ function color(token: string): number[] | undefined {
   return base;
 }
 function has(tokens: string[], re: RegExp): boolean { return tokens.some(t => re.test(t)); }
-function spacingAtLeastFour(token: string, prefix: string): boolean { const match = token.match(new RegExp(`^${prefix}-(\\d+(?:\\.\\d+)?)$`)); return !!match && Number(match[1]) >= 4; }
+function spacingAtLeastFour(token: string, prefix: string): boolean {
+  const re = SPACING_REGEXES[prefix] ?? (SPACING_REGEXES[prefix] = new RegExp(`^${prefix}-(\\d+(?:\\.\\d+)?)$`));
+  const match = token.match(re);
+  return !!match && Number(match[1]) >= 4;
+}
 function extractVisibleText(code: string, tags: SourceTag[]): { text: string; offsetAt: (vIndex: number) => number } {
   const spans: Array<{ vStart: number; vEnd: number; cStart: number }> = [];
   const parts: string[] = [];
@@ -221,8 +244,13 @@ function extractVisibleText(code: string, tags: SourceTag[]): { text: string; of
   }
 
   const offsetAt = (vIndex: number): number => {
-    for (const s of spans) {
-      if (vIndex >= s.vStart && vIndex < s.vEnd) return s.cStart + (vIndex - s.vStart);
+    let lo = 0, hi = spans.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      const s = spans[mid];
+      if (vIndex < s.vStart) hi = mid - 1;
+      else if (vIndex >= s.vEnd) lo = mid + 1;
+      else return s.cStart + (vIndex - s.vStart);
     }
     return spans[0]?.cStart ?? 0;
   };
@@ -250,26 +278,33 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
     candidates.push({ type, severity: level ?? defaultLevel, at, message, evidence, context });
   };
   const selectorAt = (at: number): string | undefined => {
-    let found: SourceTag | undefined;
-    for (const t of tags) { if (t.start <= at) found = t; else break; }
+    let lo = 0, hi = tags.length - 1, found: SourceTag | undefined;
+    while (lo <= hi) {
+      const mid = (lo + hi) >>> 1;
+      if (tags[mid].start <= at) { found = tags[mid]; lo = mid + 1; }
+      else hi = mid - 1;
+    }
     if (!found) return undefined;
     const safeTokens = classesFor(found).filter(token => /^[A-Za-z0-9_-]+$/.test(token)).slice(0, 2);
     return `${found.name}${safeTokens.map(token => `.${token}`).join('')}`;
   };
   const tagClasses = tags.map(tag => ({ tag, tokens: classesFor(tag) }));
   const allowGradients = config?.brand?.allowGradients ?? false;
-  // Gradient classes are grouped by element so gradient direction and stops can occur in any order.
-  for (const { tag, tokens } of tagClasses) {
-    const joined = tokens.join(' ');
-    if (!allowGradients) {
-      if (/(?:bg-gradient-to-[\w-]+|bg-(?:radial|conic))/.test(joined) && new RegExp(`(?:from|via|to)-${purple}(?:-|\\b)|(?:from|via|to)-\\[#`, 'i').test(joined) && containsPurpleColor(joined)) push('PURPLE_GRADIENT_SLOP', tag.start, 'Purple-family gradient stop detected.');
-      const arbitrary = joined.match(/(?:bg-)?\[(?:linear|radial|conic)-gradient\([^\]]*\)\]/gi);
-      if (arbitrary?.some(containsPurpleColor)) push('PURPLE_GRADIENT_SLOP', tag.start, 'Arbitrary gradient contains a purple-family color.');
-      for (const attrName of ['style']) {
-        const attr = tag.attributes.get(attrName);
-        if (attr && /(?:linear|radial|conic)-gradient\(/i.test(attr.value) && containsPurpleColor(attr.value)) push('PURPLE_GRADIENT_SLOP', attr.valueStart, 'Inline gradient contains a purple-family color.');
+  const designContract = options.designContract ?? resolveDesignContract(options.filepath, config);
+  let wordCount = 0;
+  if (!options.codeOnly) {
+    // Gradient classes are grouped by element so gradient direction and stops can occur in any order.
+    for (const { tag, tokens } of tagClasses) {
+      const joined = tokens.join(' ');
+      if (!allowGradients) {
+        if (GRADIENT_BG_RE.test(joined) && PURPLE_STOP_RE.test(joined) && containsPurpleColor(joined)) push('PURPLE_GRADIENT_SLOP', tag.start, 'Purple-family gradient stop detected.');
+        const arbitrary = joined.match(ARBITRARY_GRADIENT_RE);
+        if (arbitrary?.some(containsPurpleColor)) push('PURPLE_GRADIENT_SLOP', tag.start, 'Arbitrary gradient contains a purple-family color.');
+        for (const attrName of ['style']) {
+          const attr = tag.attributes.get(attrName);
+          if (attr && /(?:linear|radial|conic)-gradient\(/i.test(attr.value) && containsPurpleColor(attr.value)) push('PURPLE_GRADIENT_SLOP', attr.valueStart, 'Inline gradient contains a purple-family color.');
+        }
       }
-    }
     if (tokens.includes('bg-clip-text') && (tokens.includes('text-transparent') || joined.includes('text-transparent'))) {
       if (joined.includes('bg-gradient-') || joined.includes('bg-linear-') || (joined.includes('from-') && joined.includes('to-'))) {
         push('HERO_GRADIENT_TEXT', tag.start, 'Hero gradient text (bg-clip-text with text-transparent and gradient) detected.');
@@ -386,7 +421,6 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
 
   // Gen-2 defaults: the "anti-slop" palette swap. Detect-only, because the fix is
   // a brand decision declared in DESIGN.md, not a mechanical rewrite.
-  const designContract = options.designContract ?? resolveDesignContract(options.filepath, config);
   const hasDarkGround = tagClasses.some(({ tokens }) => tokens.some(t =>
     /^bg-(?:black|neutral-(?:900|950)|slate-(?:900|950)|zinc-(?:900|950)|stone-(?:900|950)|gray-(?:900|950))$/.test(t) || /^bg-\[#0[0-9a-f]{5}\]$/i.test(t)
   ));
@@ -484,12 +518,19 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
     }
   }
   const text = visibleText;
-  const wordCount = (text.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || []).length;
+  wordCount = (text.match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || []).length;
   const limits = { illustration:12, 'feature-card':18, hero:32, application:150, bento:40 } as const;
   const configuredBudget = config?.wordBudget?.[options.componentType || 'default'];
   const threshold = configuredBudget ?? (options.componentType ? limits[options.componentType] : (config?.wordBudget?.default ?? 60));
   if (wordCount > threshold && !tags.some(tag => /^(?:Bar|Skeleton|Placeholder)$/.test(tag.name.split('.').pop() || ''))) push('WORD_BUDGET_EXCEEDED', tags[0]?.start ?? 0, `Visible word budget exceeded: ${wordCount} words, limit ${threshold}.`);
+  }
   const allComments = scan.comments.map(c => ({ ...c, line: sourceLocation(scan, c.at).line }));
+  const commentsByLine = new Map<number, typeof allComments>();
+  for (const c of allComments) {
+    let list = commentsByLine.get(c.line);
+    if (!list) { list = []; commentsByLine.set(c.line, list); }
+    list.push(c);
+  }
 
   // COD-01: AI narration comments and decorative section divider banners
   for (const comment of allComments) {
@@ -500,18 +541,20 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
   }
 
   // LIV-01: Sterile surface and missing liveliness check
-  const interactiveControls = tags.filter(t => t.name === 'button' || (t.name === 'a' && t.attributes.has('href')));
-  const hasStylesheetImport = /\bimport\s+['"][^'"]+\.(?:css|scss|sass|less)['"]/.test(code);
-  if (interactiveControls.length >= 2) {
-    const hasMicroInteractions = interactiveControls.some(ctrl => {
-      const tokens = getClasses(ctrl);
-      if (tokens.some(t => /^(?:hover:|focus:|focus-visible:|active:|transition-|duration-|ease-|group-hover:)/.test(t))) return true;
-      const styleVal = ctrl.attributes.get('style')?.value || '';
-      if (/\b(?:transition|animation)\s*:/.test(styleVal)) return true;
-      return hasStylesheetImport && tokens.some(t => /^[a-z]+-[a-z0-9_-]+$/.test(t) && !/^(?:px|py|p|mx|my|m|bg|text|rounded|border|flex|grid|w|h)-/.test(t));
-    });
-    if (!hasMicroInteractions) {
-      push('STERILE_SURFACE_SLOP', interactiveControls[0].start, 'Interactive controls lack hover, focus, or transition affordances, creating a sterile interface.');
+  if (!options.codeOnly) {
+    const interactiveControls = tags.filter(t => t.name === 'button' || (t.name === 'a' && t.attributes.has('href')));
+    const hasStylesheetImport = /\bimport\s+['"][^'"]+\.(?:css|scss|sass|less)['"]/.test(code);
+    if (interactiveControls.length >= 2) {
+      const hasMicroInteractions = interactiveControls.some(ctrl => {
+        const tokens = getClasses(ctrl);
+        if (tokens.some(t => /^(?:hover:|focus:|focus-visible:|active:|transition-|duration-|ease-|group-hover:)/.test(t))) return true;
+        const styleVal = ctrl.attributes.get('style')?.value || '';
+        if (/\b(?:transition|animation)\s*:/.test(styleVal)) return true;
+        return hasStylesheetImport && tokens.some(t => /^[a-z]+-[a-z0-9_-]+$/.test(t) && !/^(?:px|py|p|mx|my|m|bg|text|rounded|border|flex|grid|w|h)-/.test(t));
+      });
+      if (!hasMicroInteractions) {
+        push('STERILE_SURFACE_SLOP', interactiveControls[0].start, 'Interactive controls lack hover, focus, or transition affordances, creating a sterile interface.');
+      }
     }
   }
 
@@ -578,6 +621,8 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
     push('NON_NULL_ASSERTION_SLOP', at, `Unsafe non-null assertion ("${match[0]}") detected; use optional chaining or defensive guard.`);
   }
 
+  // MOT-02..MOT-18: Motion rules (skipped when codeOnly is true)
+  if (!options.codeOnly) {
   // MOT-02: Unbounded infinite programmatic motion (Motion, Anime, Tween, Lottie, Rive, Magic UI)
   const isLoaderNear = (at: number) => /Spinner|Loader|Loading|Skeleton|Shimmer|Progress/i.test(code.slice(Math.max(0, at - 140), at + 140));
   for (const match of scan.masked.matchAll(/\brepeat\s*:\s*Infinity\b|\.repeat\s*\(\s*Infinity\s*\)/g)) {
@@ -846,6 +891,7 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
       }
     }
   }
+  } // end if (!options.codeOnly) for MOT-02..MOT-18
 
   const ignoreFile = allComments.some(c => /sloppy-ignore-file/.test(c.text));
   // `sloppy-allow-file` exempts named rules only, so reference specimens keep
@@ -896,22 +942,23 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
     };
 
     // Check for inline override rationale: // sloppy-override: RULE <rationale>
+    const nearbyComments = [
+      ...(commentsByLine.get(loc.line - 1) || []),
+      ...(commentsByLine.get(loc.line) || [])
+    ];
     let inlineRationale: string | undefined;
-    for (const comment of allComments) {
-      const cl = comment.line;
-      if (cl === loc.line || cl + 1 === loc.line) {
-        const body = cleanCommentBody(comment.text);
-        const markerMatch = /(?:sloppy-override|@sloppy-override)/i.exec(body);
-        if (markerMatch) {
-          let rest = body.slice(markerMatch.index + markerMatch[0].length).replace(/^[:,]/, '').trim();
-          const wsIdx = rest.search(/\s/);
-          if (wsIdx > 0) {
-            const ruleCandidate = rest.slice(0, wsIdx).trim().toUpperCase().replace(/-/g, '_');
-            const resolved = RULE_ALIASES[ruleCandidate] || ruleCandidate;
-            if (resolved === c.type || (ruleCode && resolved === ruleCode)) {
-              inlineRationale = rest.slice(wsIdx + 1).trim();
-              break;
-            }
+    for (const comment of nearbyComments) {
+      const body = cleanCommentBody(comment.text);
+      const markerMatch = /(?:sloppy-override|@sloppy-override)/i.exec(body);
+      if (markerMatch) {
+        let rest = body.slice(markerMatch.index + markerMatch[0].length).replace(/^[:,]/, '').trim();
+        const wsIdx = rest.search(/\s/);
+        if (wsIdx > 0) {
+          const ruleCandidate = rest.slice(0, wsIdx).trim().toUpperCase().replace(/-/g, '_');
+          const resolved = RULE_ALIASES[ruleCandidate] || ruleCandidate;
+          if (resolved === c.type || (ruleCode && resolved === ruleCode)) {
+            inlineRationale = rest.slice(wsIdx + 1).trim();
+            break;
           }
         }
       }
@@ -923,7 +970,7 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
     const isOverruled = tier === 'reflex' && hasRationale;
 
     const isStrict = Boolean(options.strict || config?.strict);
-    const ignored = ignoreFile || allowedRules.has(c.type) || (ruleCode && allowedRules.has(ruleCode)) || allComments.some(comment => {
+    const ignored = ignoreFile || allowedRules.has(c.type) || (ruleCode && allowedRules.has(ruleCode)) || nearbyComments.some(comment => {
       const cl = comment.line;
       const body = cleanCommentBody(comment.text);
       if (cl + 1 === loc.line) {
@@ -963,12 +1010,6 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
     const metadata = RULE_METADATA[c.type];
     const standardKind = metadata?.evidenceKinds.includes('standard');
     const kind = standardKind ? 'standard' : (metadata?.evidenceKinds[0] ?? 'source');
-    const criteria: Partial<Record<SlopViolationType, string>> = {
-      LOW_CONTRAST_GRAY: 'WCAG 1.4.3 Contrast (Minimum)',
-      FAKE_CONTROL_SLOP: 'WCAG 4.1.2 Name, Role, Value / 2.1.1 Keyboard',
-      SCROLL_HIJACKING: 'WCAG 2.1.1 Keyboard',
-      REDUCED_MOTION_BLINDNESS: 'WCAG 2.3.3 Animation from Interactions'
-    };
     const evidence: FindingEvidence = {
       kind,
       description: c.message,
@@ -978,7 +1019,7 @@ export function auditCode(code: string, options: AuditOptions = {}): AuditResult
       selector: selectorAt(c.at),
       ...(c.evidence ?? {})
     };
-    if (kind === 'standard' && criteria[c.type]) evidence.criterion = criteria[c.type];
+    if (kind === 'standard' && CRITERIA_MAP[c.type]) evidence.criterion = CRITERIA_MAP[c.type];
     const violation: SlopViolation = {
       id: `${(ruleCode || c.type).toLowerCase()}-${c.at}`,
       ruleId: ruleCode || c.type,

@@ -55,7 +55,16 @@ function findRegexEnd(source: string, slashIndex: number): number {
 }
 
 export function scanSource(source: string): SourceScan {
-  const chars = source.split('');
+  const parts: string[] = [];
+  let flush = 0;
+  let maskStart = -1;
+  const flushMask = (end: number) => {
+    if (maskStart >= 0 && end > maskStart) {
+      parts.push(source.slice(flush, maskStart), source.slice(maskStart, end).replace(/[^\n\r]/g, ' '));
+      flush = end;
+      maskStart = -1;
+    }
+  };
   const lineStarts = [0];
   const comments: SourceComment[] = [];
   for (let i = 0; i < source.length; i++) if (source[i] === '\n') lineStarts.push(i + 1);
@@ -63,52 +72,51 @@ export function scanSource(source: string): SourceScan {
   for (let i = 0; i < source.length; i++) {
     const c = source[i], n = source[i + 1];
     if (quote) {
-      if (c !== '\n' && c !== '\r') chars[i] = ' ';
-      if (c === '\\') { if (i + 1 < source.length && source[i + 1] !== '\n') chars[++i] = ' '; continue; }
-      if (quote === '`' && c === '$' && n === '{') { chars[i] = chars[i + 1] = ' '; inTemplateExpression = true; templateDepth = 1; i++; quote = ''; continue; }
-      if (c === quote) quote = '';
+      if (c === '\\') { if (i + 1 < source.length && source[i + 1] !== '\n') i++; continue; }
+      if (quote === '`' && c === '$' && n === '{') { flushMask(i + 2); inTemplateExpression = true; templateDepth = 1; i++; quote = ''; continue; }
+      if (c === quote) { flushMask(i + 1); quote = ''; }
       continue;
     }
     if (inTemplateExpression) {
       if (c === '{') templateDepth++;
-      else if (c === '}' && --templateDepth === 0) { inTemplateExpression = false; quote = '`'; }
+      else if (c === '}' && --templateDepth === 0) { inTemplateExpression = false; quote = '`'; maskStart = i + 1; }
       continue;
     }
     if (c === '/' && n === '/') {
       const nl = source.indexOf('\n', i);
       const end = nl < 0 ? source.length : nl;
       comments.push({ text: source.slice(i, end), at: i });
-      for (let j = i; j < end; j++) chars[j] = ' ';
+      parts.push(source.slice(flush, i), ' '.repeat(end - i));
+      flush = end;
       if (nl < 0) break;
       i = nl - 1;
       continue;
     }
     if (c === '/' && n === '*') {
       const cStart = i;
-      chars[i] = chars[i + 1] = ' ';
       i += 2;
-      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
-        if (source[i] !== '\n' && source[i] !== '\r') chars[i] = ' ';
-        i++;
-      }
-      if (i < source.length) {
-        chars[i] = chars[i + 1] = ' ';
-        i++;
-      }
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i++;
+      const cEnd = i < source.length ? i + 2 : source.length;
+      if (i < source.length) i++;
+      parts.push(source.slice(flush, cStart), source.slice(cStart, cEnd).replace(/[^\n\r]/g, ' '));
+      flush = cEnd;
       comments.push({ text: source.slice(cStart, i + 1), at: cStart });
       continue;
     }
     if (c === '/' && isRegexPrefix(source, i)) {
       const regexEnd = findRegexEnd(source, i);
       if (regexEnd > i + 1) {
-        for (let j = i + 1; j < regexEnd; j++) if (source[j] !== '/') chars[j] = ' ';
+        parts.push(source.slice(flush, i + 1), source.slice(i + 1, regexEnd).replace(/[^/]/g, ' '));
+        flush = regexEnd;
         i = regexEnd - 1;
         continue;
       }
     }
-    if (c === '"' || c === "'" || c === '`') quote = c;
+    if (c === '"' || c === "'" || c === '`') { quote = c; maskStart = i + 1; }
   }
-  const masked = chars.join('');
+  if (quote && maskStart >= 0) flushMask(source.length);
+  parts.push(source.slice(flush));
+  const masked = parts.join('');
   const tags: SourceTag[] = [];
   for (let i = 0; i < source.length; i++) {
     if (masked[i] !== '<' || !/[A-Za-z]/.test(source[i + 1] === '/' ? source[i + 2] || '' : source[i + 1] || '')) continue;
