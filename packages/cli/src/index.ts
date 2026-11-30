@@ -39,7 +39,6 @@ import {
   type DesignContract,
   type SloppyConfig
 } from '@sloppy-ai/core';
-import { runServer } from '@sloppy-ai/mcp';
 import { runGate, installGate } from './gate.js';
 import { BRIEF_FILE, describeBrief, runBrief } from './brief.js';
 import { summarizeEvaluation } from './evaluate.js';
@@ -153,7 +152,7 @@ function collectGitChangedFiles(mode: 'changed' | 'staged', targets: string[]): 
 }
 
 const CACHE_FILE = path.resolve(process.cwd(), '.sloppy/cache.json');
-type CacheMap = Record<string, { hash: string; entry: unknown }>;
+type CacheMap = Record<string, { hash: string; mtimeMs?: number; size?: number; optSig?: string; ctxSig?: string; entry: unknown }>;
 function loadScanCache(enabled: boolean): CacheMap {
   if (!enabled) return {};
   const raw = readOptionalFile(CACHE_FILE);
@@ -226,7 +225,7 @@ function formatSarif(result: ReturnType<typeof checkFiles>) {
   };
 }
 
-function checkFiles(paths: string[], options: { maxScore: number; failOn: string; minGrade?: string; type?: 'illustration' | 'feature-card' | 'hero' | 'application' | 'bento'; codeOnly?: boolean; strict?: boolean; cache?: boolean }) {
+function checkFiles(paths: string[], options: { maxScore: number; failOn: string; minGrade?: string; type?: 'illustration' | 'feature-card' | 'hero' | 'application' | 'bento'; codeOnly?: boolean; strict?: boolean; cache?: boolean; skipRubric?: boolean }) {
   const version = cliVersion();
   const resolveContext = createDirContextResolver();
   const cacheEnabled = Boolean(options.cache);
@@ -236,14 +235,35 @@ function checkFiles(paths: string[], options: { maxScore: number; failOn: string
   const optSignature = JSON.stringify({ maxScore: options.maxScore, failOn: options.failOn, minGrade: options.minGrade, type: options.type, codeOnly: options.codeOnly, strict: options.strict, version });
 
   const files = paths.map(file => {
-    const code = fs.readFileSync(file, 'utf8');
     const relative = path.relative(process.cwd(), file) || file;
     const ctx = resolveContext(file);
     let contentHash = '';
+    let stat: fs.Stats | null = null;
+    if (cacheEnabled) {
+      const cached = scanCache[`check:${relative}`];
+      stat = fs.statSync(file);
+      if (
+        cached &&
+        cached.mtimeMs === stat.mtimeMs &&
+        cached.size === stat.size &&
+        cached.optSig === optSignature &&
+        cached.ctxSig === ctx.signature &&
+        cached.entry &&
+        typeof cached.entry === 'object'
+      ) {
+        return cached.entry as {
+          path: string; score: number; grade: string; isSlopFree: boolean; words: number; suppressed: number;
+          violations: Array<{ id: string; type: string; severity: string; line: number; column: number; snippet: string; message: string; recommendation: string; confidence: string; objective: boolean; evidence: unknown }>;
+        };
+      }
+    }
+    const code = fs.readFileSync(file, 'utf8');
     if (cacheEnabled) {
       contentHash = createHash('sha256').update(optSignature).update(ctx.signature).update(code).digest('hex');
       const cached = scanCache[`check:${relative}`];
       if (cached && cached.hash === contentHash && cached.entry && typeof cached.entry === 'object') {
+        nextCache[`check:${relative}`] = { ...cached, mtimeMs: stat?.mtimeMs, size: stat?.size, optSig: optSignature, ctxSig: ctx.signature };
+        cacheDirty = true;
         return cached.entry as {
           path: string; score: number; grade: string; isSlopFree: boolean; words: number; suppressed: number;
           violations: Array<{ id: string; type: string; severity: string; line: number; column: number; snippet: string; message: string; recommendation: string; confidence: string; objective: boolean; evidence: unknown }>;
@@ -258,7 +278,9 @@ function checkFiles(paths: string[], options: { maxScore: number; failOn: string
       config: ctx.config ?? undefined,
       designContract: ctx.designContract
     });
-    const rubric = evaluateCraftRubric(code, { filepath: relative, componentType: options.type, strict: options.strict, audit });
+    const grade = options.skipRubric
+      ? 'B'
+      : evaluateCraftRubric(code, { filepath: relative, componentType: options.type, strict: options.strict, audit }).grade;
     const violations = audit.violations.map(v => ({
       id: v.id,
       type: v.type,
@@ -272,9 +294,9 @@ function checkFiles(paths: string[], options: { maxScore: number; failOn: string
       objective: v.objective,
       evidence: v.evidence
     }));
-    const entry = { path: relative, score: audit.slopScore, grade: rubric.grade, isSlopFree: audit.isSlopFree, words: audit.stats.estimatedWordCount, suppressed: audit.stats.suppressedCount ?? 0, violations };
+    const entry = { path: relative, score: audit.slopScore, grade, isSlopFree: audit.isSlopFree, words: audit.stats.estimatedWordCount, suppressed: audit.stats.suppressedCount ?? 0, violations };
     if (cacheEnabled) {
-      nextCache[`check:${relative}`] = { hash: contentHash, entry };
+      nextCache[`check:${relative}`] = { hash: contentHash, mtimeMs: stat?.mtimeMs, size: stat?.size, optSig: optSignature, ctxSig: ctx.signature, entry };
       cacheDirty = true;
     }
     return entry;
@@ -1687,7 +1709,7 @@ export async function runCli(args: string[]) {
       try {
         const result = runGate(args, {
           changed: () => collectGitChangedFiles('changed', targets),
-          audit: (file) => checkFiles([file], { maxScore: 100, failOn: 'none', cache: false }).files.flatMap(f => f.violations.map(v => ({
+          audit: (file) => checkFiles([file], { maxScore: 100, failOn: 'none', cache: false, skipRubric: true }).files.flatMap(f => f.violations.map(v => ({
             id: v.type,
             severity: v.severity as GateFinding['severity'],
             file: f.path,
@@ -1745,6 +1767,7 @@ export async function runCli(args: string[]) {
     }
 
     case 'mcp': {
+      const { runServer } = await import('@sloppy-ai/mcp');
       await runServer();
       break;
     }
