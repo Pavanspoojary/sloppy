@@ -15,9 +15,18 @@ This specialist skill provides layout framing rules that break the boxed card sy
 
 AI models habitually wrap every chunk of UI in an identical bordered card: `rounded-xl border p-6 bg-neutral-900`.
 
-### Architectural Remedies:
+### Architectural Remedies & Top Components:
 - **Surface Elevation Instead of Repetition**: Use background contrast (`bg-neutral-900` vs `bg-neutral-950`) to separate sections rather than repeating borders.
 - **Asymmetric Bento Layouts**: Group related tools into varied aspect ratios (2:1 dominant focal cell, 1:1 supporting telemetry cells) rather than identical 3-column cards.
+- **Use BentoGrid (`packages/components/magicui` or `patterns/bento`)**:
+  ```tsx
+  import { BentoGrid, BentoCard } from '@/components/magicui/bento-grid';
+  // Dominant hero card spans 2 columns with rich telemetry; secondary cards stay compact (1 col)
+  <BentoGrid className="max-w-4xl mx-auto">
+    <BentoCard className="col-span-1 md:col-span-2" name="Deployment Health" description="Real-time regional telemetry" />
+    <BentoCard className="col-span-1" name="Access Control" description="Strict tenant isolation" />
+  </BentoGrid>
+  ```
 - **Divider Lines Over Boxes**: Use crisp 1px hairpins (`border-b border-neutral-800/80` or `divide-y divide-neutral-800/60`) to separate list items cleanly.
 
 ---
@@ -26,14 +35,23 @@ AI models habitually wrap every chunk of UI in an identical bordered card: `roun
 
 AI landing pages frequently shrink an entire SaaS dashboard into a floating 400px card centered with uniform air on all 4 sides.
 
-### Framing & Bleeding Protocol:
+### Framing & Bleeding Protocol with Stageshow:
 1. **Stage Coverage (>= 66%)**: The primary application frame must occupy at least two-thirds of the viewport stage width.
 2. **Edge Bleeding**: Bleed secondary panels off at least one stage boundary (e.g., bottom edge or right edge). This implies an expansive, real product rather than an isolated toy illustration.
 3. **Stage Root Anchoring**: Always wrap scenes in an anchored stage container:
    ```tsx
-   <Stage width="100%" height={640} look="linear">
-     <Window title="Cluster Operations" look="linear">
-       {/* Bleeds cleanly to bottom boundary */}
+   import { Stage, Window, Row } from '@/components/stageshow';
+   
+   <Stage width="100%" height={640} look="stageshow" className="rounded-2xl border border-neutral-800/80 overflow-hidden bg-neutral-950">
+     <Window title="Cluster Operations" look="stageshow" className="w-full h-full">
+       <div className="p-6 space-y-4">
+         <div className="flex items-center justify-between pb-4 border-b border-neutral-800/80">
+           <h2 className="text-sm font-semibold tracking-tight text-neutral-100">Active Workspaces</h2>
+         </div>
+         {/* Bleeds cleanly to bottom boundary */}
+         <Row label="us-east-1" value="Healthy" />
+         <Row label="eu-central-1" value="Active" />
+       </div>
      </Window>
    </Stage>
    ```

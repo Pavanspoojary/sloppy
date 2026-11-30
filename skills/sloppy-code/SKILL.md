@@ -39,9 +39,17 @@ AI code generators litter files with low-signal narration comments and decorativ
 
 AI agents routinely render `<div onClick={handleClick}>` without accessibility affordances.
 
-### Required Accessibility Semantics:
-1. Prefer native `<button>` elements for all interactive actions.
-2. If a `<div>` or `<span>` must be interactive:
+### Required Accessibility Semantics & Top Components:
+1. **Use Shadcn / Stageshow Button Primitives (`packages/components/shadcn` or `packages/components/stageshow`)**:
+   ```tsx
+   import { Button } from '@/components/ui/button';
+   // Native button with keyboard focus-visible ring, disabled state, and micro-interaction
+   <Button variant="outline" size="sm" onClick={handleClick}>
+     Deploy Service
+   </Button>
+   ```
+2. **Native `<button>` Fallback**: Always prefer native `<button type="button">` over raw clickable `<div>`.
+3. If a custom container must be interactive:
    - Provide `role="button"`
    - Provide `tabIndex={0}` for keyboard navigation
    - Provide an `onKeyDown` handler that triggers on Enter and Space:

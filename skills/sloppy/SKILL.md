@@ -68,6 +68,53 @@ When removing AI slop from a project, never stop at reporting linter warnings or
 
 Do not report completion until tangible, visible changes in UI styling, CSS, and layout have been verified in the code.
 
+---
+
+## Top Component & Pattern Architecture (Fix with the Best Libraries)
+
+Never hand-roll brittle div soup or accept low-craft AI defaults. Sloppy bundles 5 permissive MIT component libraries, 74 production patterns, and 10 certified master archetypes. Use them directly to replace slop with world-class UI/UX:
+
+### 1. The 5 Bundled Component Libraries
+
+- **Stageshow (`packages/components/stageshow`)**:
+  - *Best for*: Believable product shots, faux UI, app windows, phones, cursor walkthroughs, quiet list rows.
+  - *Key Components*: `<Stage>`, `<Window>`, `<Phone>`, `<Row>`, `<Card>`, `<Bar>`, `<Text>`, `<Button>`, `<Badge>`, `<Chip>`, `<Toast>`.
+  - *Motion primitives*: `<Roll>`, `<Count>`, `<Swap>`, `<Collapse>`, `<Fly>`, `<Popover>`, `<Expand>`.
+- **shadcn / Radix (`packages/components/shadcn`)**:
+  - *Best for*: Accessible, production-ready interactive controls with full keyboard navigation and focus-visible rings.
+  - *Key Components*: `<Button>`, `<Dialog>`, `<DropdownMenu>`, `<Tabs>`, `<Tooltip>`, `<Accordion>`, `<Input>`, `<Select>`.
+- **MagicUI (`packages/components/magicui`)**:
+  - *Best for*: High-impact visual framing, bento grid layouts, animated borders, interactive marquees with pause controls.
+  - *Key Components*: `<BentoGrid>`, `<BentoCard>`, `<BorderBeam>`, `<ShineBorder>`, `<Marquee>` (with pause on hover), `<Meteors>`.
+- **Motion Primitives (`packages/components/motion-primitives`)**:
+  - *Best for*: High-craft micro-interactions, spring physics, layout morphing, animated tabs, text reveals.
+  - *Key Components*: `<Popover>`, `<TextEffect>`, `<AnimatedTabs>`, `<TransitionPanel>`, `<Dialog>`, `<Tilt>`.
+- **KokonutUI (`packages/components/kokonutui`)**:
+  - *Best for*: Contemporary AI input surfaces, matrix cards, ambient canvas meshes, modern SaaS card stacks.
+  - *Key Components*: `<AiInput>`, `<ShapeHero>`, `<FlowField>`, `<MatrixCard>`, `<CardStack>`.
+
+### 2. Component Replacement Matrix
+
+When fixing slop, replace flawed elements with these proven patterns:
+
+| Slop Anti-Pattern | AI Default | Recommended High-Craft Replacement | Library / Pattern |
+| :--- | :--- | :--- | :--- |
+| **Inaccessible Clickable Div / Sterile Button** (`AX-01`, `LIV-01`) | `<div onClick={...}>` or sterile flat `<button>` | `<Button variant="outline">` with active scale, focus ring, and tactile hover | `shadcn` / `stageshow` |
+| **Boxed Card Monotony** (`STR-01`) | Repetitive 3x3 uniform bordered cards | `<BentoGrid>` with 1 dominant focal card (`col-span-2`) and secondary satellites | `magicui` / `patterns/bento` |
+| **Unanchored Floating Frame** (`STR-02`) | Tiny centered floating card with air on 4 sides | `<Stage>` with `<Window>` filling `>=66%` width and bleeding secondary content off one edge | `stageshow` / `patterns/hero-demo` |
+| **Cheesy AI Prompt Box** (`VIS-02`, `MED-02`) | Purple gradient container with Sparkles icon | `<AiInput>` with model selector, token budget, and clean semantic `<Zap>` icon | `kokonutui` / `patterns/ai-chat` |
+| **Unearned Looping Animation** (`MOT-01`) | Bouncing or spinning icons (`animate-bounce`) | `<Roll>` or `<Count>` for cause-driven numeric state changes, or subtle `<TextEffect>` | `stageshow` / `motion-primitives` |
+| **Janky Tab Switcher** | Unstyled tabs swapping abruptly | `<AnimatedTabs>` with sliding indicator and content cross-fade | `motion-primitives` / `shadcn` |
+
+### 3. Proven Pattern Archetypes (`patterns/` & `packages/core/src/archetypes/`)
+
+Borrow battle-tested layouts and tokens directly:
+- **`dark-bento` / `ruled-bento`**: Dark stepped surfaces (`bg-neutral-950` ground, `bg-neutral-900` cards) with 1px border contrast and single signal accent.
+- **`hero-demo` / `dark-hero`**: High-craft hero section with terminal or app satellite straddling the boundary.
+- **`ai-agent-cockpit`**: 100/100 craft certified cockpit with multi-agent status, log waterfall, and keyboard-driven controls.
+- **`developer-platform-hero`**: 100/100 craft certified developer hero with interactive code block, copy state, and zero gradient text.
+- **`fintech-billing-suite`**: 100/100 craft certified data table with rolling totals, inline cell edits, and clear elevation.
+
 ```bash
 # Fast agent CLI gates
 sloppy check src/ --changed --strict --compact --json
