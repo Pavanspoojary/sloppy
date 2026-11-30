@@ -2,7 +2,7 @@
 name: sloppy-layoutmobile
 description: Specialist anti-slop skill for responsive viewport framing, breaking boxed card syndrome, bleeding layout panels, and mobile density. Load on-demand when structuring grids, heroes, mobile layouts, or responsive viewports.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
 ---
 
 # Sloppy Layout & Mobile: Viewport Framing & Responsive Density

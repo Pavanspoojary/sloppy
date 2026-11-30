@@ -2,7 +2,7 @@
 name: sloppy-ui
 description: Specialist anti-slop skill for visual design, surface hierarchy, monochromatic ground, single accent discipline, and authentic product iconography. Load on-demand when styling components, color palettes, dark/light themes, or icons.
 metadata:
-  version: 1.4.0
+  version: 1.4.1
 ---
 
 # Sloppy UI: Visual Craft, Surface Elevation & Icon Authenticity

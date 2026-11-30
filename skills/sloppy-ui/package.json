@@ -1,6 +1,6 @@
 {
   "name": "@sloppy-ai/skill-ui",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Specialist anti-slop skill for visual design, surface hierarchy, and icon authenticity.",
   "main": "SKILL.md",
   "publishConfig": {

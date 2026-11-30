@@ -1,6 +1,6 @@
 {
   "name": "@sloppy-ai/skill-layoutmobile",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Specialist anti-slop skill for responsive viewport framing, breaking boxed card syndrome, and mobile density.",
   "main": "SKILL.md",
   "publishConfig": {
