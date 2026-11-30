@@ -71,11 +71,11 @@ human decision.
 - `npm run bench:rules` computes per-rule regression counts and generates a source
   gallery. `sloppy eval <file.json>` summarizes blind preference picks and explicitly
   labeled detector cases.
-- The current fixtures are not independently human-labeled; generated precision and
-  recall values are regression signals only. No completed blind study exists.
-- Five fixtures cannot calibrate a rule. Precision below 1 on a rule with a negative
-  case is a real false-positive signal to investigate; `n/a` means no negative case
-  exists yet. Do not quote these numbers as a quality claim.
+- The current fixtures only name expected positive examples. They do not label every
+  negative case, so the regression report cannot calculate precision or false-positive
+  rates. No completed blind study or human-labeled benchmark exists.
+- Do not quote regression counts as a quality claim. Use `sloppy eval` only with
+  independently labeled cases and publish the fixture set and protocol.
 - Blinded pair scoring exists in `sloppy eval` but no humans have scored pairs yet.
 - Existing tests remain regression fixtures, not a quality benchmark.
 

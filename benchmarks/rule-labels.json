@@ -1,158 +1,103 @@
 {
-  "pairs": [],
+  "type": "expected-positive-regression-only",
+  "fixtures": [
+    "v0-dashboard-slop",
+    "bolt-pricing-slop",
+    "aesthetic-legit-dashboard",
+    "gen2-emerald",
+    "gen2-clean"
+  ],
   "rules": [
     {
       "rule": "PURPLE_GRADIENT_SLOP",
-      "cases": [
-        {
-          "expected": true,
-          "actual": true
-        },
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 1,
+      "hits": 1,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "SPARKLE_ICON_OVERLOAD",
-      "cases": [
-        {
-          "expected": true,
-          "actual": true
-        },
-        {
-          "expected": true,
-          "actual": true
-        }
-      ]
+      "positiveCases": 2,
+      "hits": 2,
+      "misses": 0,
+      "unlabelledDetections": 0
     },
     {
       "rule": "UNEARNED_ANIMATION",
-      "cases": [
-        {
-          "expected": true,
-          "actual": true
-        },
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 1,
+      "hits": 1,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "MADE_UP_AI_BADGE",
-      "cases": [
-        {
-          "expected": true,
-          "actual": true
-        },
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 1,
+      "hits": 1,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "BOXED_CARD_SYNDROME",
-      "cases": [
-        {
-          "expected": true,
-          "actual": true
-        },
-        {
-          "expected": true,
-          "actual": true
-        }
-      ]
+      "positiveCases": 2,
+      "hits": 2,
+      "misses": 0,
+      "unlabelledDetections": 0
     },
     {
       "rule": "WORD_BUDGET_EXCEEDED",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "UNANCHORED_FLOATING_WINDOW",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "CSS_LOOP_NO_REDUCED_GUARD",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        },
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 2
     },
     {
       "rule": "LOW_CONTRAST_GRAY",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        },
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 2
     },
     {
       "rule": "FLAT_SURFACE_MONOTONY",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        },
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 2
     },
     {
       "rule": "EMERALD_MONOCULTURE",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        },
-        {
-          "expected": true,
-          "actual": true
-        }
-      ]
+      "positiveCases": 1,
+      "hits": 1,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "GLOW_SHADOW",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 1
     },
     {
       "rule": "CENTER_ALIGNED_EVERYTHING",
-      "cases": [
-        {
-          "expected": false,
-          "actual": true
-        }
-      ]
+      "positiveCases": 0,
+      "hits": 0,
+      "misses": 0,
+      "unlabelledDetections": 1
     }
   ]
 }

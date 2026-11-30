@@ -2,17 +2,15 @@
 /**
  * Rule benchmark harness.
  *
- * Turns the labelled fixtures in benchmarks/manifest.json into the evaluation
- * shape `sloppy eval` reads, then reports per-rule precision and recall. The
- * sample is small on purpose: every number below is quoted with its fixture
- * count so it cannot be mistaken for a calibrated quality benchmark.
+ * Reports expected-positive regression hits and unlabelled detections. The
+ * manifest has no exhaustive negative labels, so it cannot support precision
+ * or false-positive claims.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditCode } from '../packages/core/dist/index.js';
-import { summarizeEvaluation } from '../packages/cli/dist/evaluate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(ROOT, 'benchmarks/manifest.json');
@@ -28,20 +26,25 @@ export function labelFixtures(manifest) {
 
   const rules = new Map();
   for (const row of rows) {
-    for (const rule of new Set([...row.expected, ...row.found])) {
-      if (!rules.has(rule)) rules.set(rule, []);
-      rules.get(rule).push({ expected: row.expected.has(rule), actual: row.found.has(rule), fixture: row.fixture.id });
+    for (const rule of row.expected) {
+      if (!rules.has(rule)) rules.set(rule, { positiveCases: 0, hits: 0, misses: 0, unlabelledDetections: 0 });
+      const counts = rules.get(rule);
+      counts.positiveCases += 1;
+      if (row.found.has(rule)) counts.hits += 1;
+      else counts.misses += 1;
+    }
+    for (const rule of row.found) if (!row.expected.has(rule)) {
+      if (!rules.has(rule)) rules.set(rule, { positiveCases: 0, hits: 0, misses: 0, unlabelledDetections: 0 });
+      rules.get(rule).unlabelledDetections += 1;
     }
   }
 
   return {
     rows,
-    evaluation: {
-      pairs: [],
-      rules: [...rules.entries()].map(([rule, cases]) => ({
-        rule,
-        cases: cases.map(({ expected, actual }) => ({ expected, actual }))
-      }))
+    report: {
+      type: 'expected-positive-regression-only',
+      fixtures: manifest.fixtures.map(({ id }) => id),
+      rules: [...rules.entries()].map(([rule, counts]) => ({ rule, ...counts }))
     },
     casesByFixture: rows.map((row) => ({
       id: row.fixture.id,
@@ -51,20 +54,20 @@ export function labelFixtures(manifest) {
   };
 }
 
-function markdown(summary, manifest, fixtures) {
-  const law = Object.entries(summary.rules).sort((a, b) => a[0].localeCompare(b[0]));
+function markdown(report, manifest, fixtures) {
+  const law = [...report.rules].sort((a, b) => a.rule.localeCompare(b.rule));
   const lines = [
-    '# Rule benchmark results',
+    '# Rule regression results',
     '',
     `Generated from \`benchmarks/manifest.json\` (updated ${manifest.updated}).`,
     '',
-    `${fixtures} labelled fixtures. This is a regression harness, not a calibrated`,
-    'quality benchmark: precision and recall below cover only these fixtures, and a',
-    'rule with no negative case cannot show a false-positive rate.',
+    `${fixtures} fixtures. This is a regression report, not an effectiveness benchmark.`,
+    'Only expected-positive cases are labeled. Other detections are unlabelled, not',
+    'false positives. This report cannot measure precision.',
     '',
-    '| Rule | Precision | Recall | TP | FP | TN | FN |',
-    '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |',
-    ...law.map(([rule, row]) => `| \`${rule}\` | ${row.precision ?? 'n/a'} | ${row.recall ?? 'n/a'} | ${row.tp} | ${row.fp} | ${row.tn} | ${row.fn} |`),
+    '| Rule | Expected positives | Caught | Missed | Unlabelled detections |',
+    '| :--- | ---: | ---: | ---: | ---: |',
+    ...law.map((row) => `| \`${row.rule}\` | ${row.positiveCases} | ${row.hits} | ${row.misses} | ${row.unlabelledDetections} |`),
     '',
     'Reproduce with `npm run bench:rules`.',
     ''
@@ -76,7 +79,7 @@ function escapeHtml(value) {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function gallery(rows, summary) {
+export function gallery(rows) {
   const cards = rows.map(({ fixture, code, found, expected }) => {
     const chips = [...new Set([...expected, ...found])].map((rule) => {
       const state = expected.has(rule) && found.has(rule) ? 'hit' : expected.has(rule) ? 'miss' : 'extra';
@@ -109,7 +112,7 @@ export function gallery(rows, summary) {
   code { font-family: ui-monospace, monospace; }
 </style></head><body>
 <h1>Sloppy rule benchmark specimens</h1>
-<p class="note">${rows.length} labelled fixtures. Specimens, not rendered pages. Green: expected and found. Amber: expected, not found. Red: found without a label. Reproduce with <code>npm run bench:rules</code>.</p>
+<p class="note">${rows.length} regression fixtures, not rendered pages or exhaustive labels. Green: expected and found. Amber: expected, not found. Red: detected without a label, not a confirmed false positive. Reproduce with <code>npm run bench:rules</code>.</p>
 ${cards}
 </body></html>
 `;
@@ -118,16 +121,13 @@ ${cards}
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
-  const { rows, evaluation } = labelFixtures(manifest);
-  const summary = summarizeEvaluation(evaluation);
+  const { rows, report } = labelFixtures(manifest);
   const outJson = path.join(ROOT, 'benchmarks/rule-labels.json');
   const outMd = path.join(ROOT, 'benchmarks/results.md');
-  fs.writeFileSync(outJson, `${JSON.stringify(evaluation, null, 2)}\n`);
-  fs.writeFileSync(outMd, markdown(summary, manifest, manifest.fixtures.length));
-  fs.writeFileSync(path.join(ROOT, 'benchmarks/gallery.html'), gallery(rows, summary));
-  const rules = Object.values(summary.rules);
-  const precision = rules.map((row) => row.precision).filter((value) => value !== null);
-  console.log(`${manifest.fixtures.length} fixtures, ${Object.keys(summary.rules).length} rules with cases`);
-  console.log(`mean precision ${precision.length ? (precision.reduce((a, b) => a + b, 0) / precision.length).toFixed(3) : 'n/a'}`);
+  fs.writeFileSync(outJson, `${JSON.stringify(report, null, 2)}\n`);
+  fs.writeFileSync(outMd, markdown(report, manifest, manifest.fixtures.length));
+  fs.writeFileSync(path.join(ROOT, 'benchmarks/gallery.html'), gallery(rows));
+  console.log(`${manifest.fixtures.length} fixtures, ${report.rules.length} rules with expected or observed cases`);
+  console.log('Regression results only; the manifest has no exhaustive negative labels.');
   console.log(`wrote benchmarks/rule-labels.json, benchmarks/results.md, benchmarks/gallery.html`);
 }

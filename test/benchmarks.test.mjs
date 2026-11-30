@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { auditCode, evaluateCraftRubric, transformSlopToCraft } from '../packages/core/dist/index.js';
+import { labelFixtures } from '../scripts/benchmark.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,4 +49,18 @@ test('real-world Bolt specimen triggers center-alignment and boxed-card syndrome
   const types = new Set(audit.violations.map(v => v.type));
   assert.ok(types.has('BOXED_CARD_SYNDROME'), 'Must catch repeated uniform boxed cards');
   assert.ok(types.has('SPARKLE_ICON_OVERLOAD'), 'Must catch sparkle icons');
+});
+
+test('manifest harness reports regression hits without treating unlisted rules as negatives', () => {
+  const { report } = labelFixtures({ fixtures: [{
+    id: 'v0-positive',
+    path: 'benchmarks/fixtures/v0-dashboard-slop.tsx',
+    expected: ['PURPLE_GRADIENT_SLOP']
+  }] });
+  const purple = report.rules.find((row) => row.rule === 'PURPLE_GRADIENT_SLOP');
+  const unlabelled = report.rules.find((row) => row.rule === 'SPARKLE_ICON_OVERLOAD');
+  assert.equal(report.type, 'expected-positive-regression-only');
+  assert.deepEqual({ positiveCases: purple.positiveCases, hits: purple.hits, misses: purple.misses }, { positiveCases: 1, hits: 1, misses: 0 });
+  assert.equal(unlabelled.unlabelledDetections, 1);
+  assert.equal(Object.hasOwn(purple, 'precision'), false);
 });
