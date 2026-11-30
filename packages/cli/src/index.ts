@@ -6,8 +6,14 @@ import {
   createRepairPlan,
   DESIGN_MD_TEMPLATE,
   MOTION_SPEC_TEMPLATE,
+  materialDesignMd,
+  fingerprintLook,
+  assessConvergence,
+  dealLooks,
   detectProjectStack,
   evaluateCraftRubric,
+  isSiteKind,
+  policyFor,
   extractDesignDna,
   getComponentById,
   getLook,
@@ -17,6 +23,7 @@ import {
   loadSloppyConfig,
   resolveDesignContract,
   toMaterial,
+  resolveMaterial,
   LOOKS,
   MOTION_ECOSYSTEMS,
   PATTERNS_CATALOG,
@@ -33,6 +40,11 @@ import {
   type SloppyConfig
 } from '@sloppy-ai/core';
 import { runServer } from '@sloppy-ai/mcp';
+import { runGate, installGate } from './gate.js';
+import { BRIEF_FILE, describeBrief, runBrief } from './brief.js';
+import { summarizeEvaluation } from './evaluate.js';
+import { createFreshReviewPrompt } from './review.js';
+import { summarize, type GateFinding } from './gate-core.js';
 import { execFileSync, spawn } from 'child_process';
 import { createHash } from 'crypto';
 import * as fs from 'fs';
@@ -298,7 +310,7 @@ async function handleAgentCommand(command: string, args: string[]): Promise<bool
     } else console.log(version);
     return true;
   }
-  if (command === '--help' || (command === 'help' && args.includes('--help'))) { console.log('Usage: sloppy <command> [options]\nCommands: setup, check, audit, plan, fix, rubric, verify, install-mcp, rules, version, looks, archetypes, list, mcp'); return true; }
+  if (command === '--help' || (command === 'help' && args.includes('--help'))) { console.log('Usage: sloppy <command> [options]\nCommands: setup, check, audit, plan, fix, rubric, verify, review, eval, install-mcp, rules, version, looks, archetypes, list, mcp'); return true; }
   if (command === 'rules') {
     const isCompact = args.includes('--compact');
     const ruleIdx = args.indexOf('--rule');
@@ -329,7 +341,7 @@ async function handleAgentCommand(command: string, args: string[]): Promise<bool
       setup: 'Usage: sloppy setup [--write|-w] [--global|-g] [--json]',
       check: 'Usage: sloppy check [paths...|url] [--changed|--staged] [--cache] [--compact] [--strict] [--json] [--max-score <n>] [--fail-on <none|low|medium|high|critical>] [--min-grade <A+|A|B|C|D|F>] [--type <illustration|feature-card|hero|application|bento>] [--render|--multi-width] [--a11y] [--static] [--quiet]',
       fix: 'Usage: sloppy fix <file> [--diff|--check|--write] [--look <look>] [--json]\n       sloppy fix --stdin [--json]',
-      verify: 'Usage: sloppy verify [target] [--json] [--multi-width] [--a11y] [--motion [spec.json]] [--repeat N] [--baseline <path>] (flags combine in one browser; timeout: 15000ms)',
+      verify: 'Usage: sloppy verify [target] [--json] [--multi-width] [--a11y] [--tells] [--motion [spec.json]] [--repeat N] [--baseline <path>] (flags combine in one browser; timeout: 15000ms)',
       'install-mcp': 'Usage: sloppy install-mcp --client <cursor|vscode|claude|codex> [--dir <path>] [--write] [--json]'
     };
     console.log(help[command]); return true;
@@ -1050,8 +1062,9 @@ export async function runCli(args: string[]) {
       const isMultiWidth = args.includes('--multi-width') || args.includes('--render') || args.includes('-m');
       const staticOnly = args.includes('--static');
       const a11yRequested = args.includes('--a11y');
+      const tellsRequested = args.includes('--tells');
       const motionIdx = args.indexOf('--motion');
-      const besidesRender = motionIdx !== -1 || a11yRequested || isMultiWidth;
+      const besidesRender = motionIdx !== -1 || a11yRequested || tellsRequested || isMultiWidth;
       const sections: Record<string, any> = {};
       let worstExit = 0;
       let sharedBrowser: any;
@@ -1130,6 +1143,24 @@ export async function runCli(args: string[]) {
             console.log(`Summary:  ${res.summary}`);
             for (const finding of res.findings) console.log(`  [${finding.severity.toUpperCase()}] ${finding.rule}: ${finding.message}${finding.evidence?.criterion ? ` (${finding.evidence.criterion})` : ''}`);
             if (res.unavailable) console.error(`Accessibility unavailable: ${res.unavailable}`);
+          }
+        }
+
+        if (tellsRequested) {
+          const module = await import('@sloppy-ai/verify/tells').catch(async () => import(path.resolve(ROOT_DIR, 'packages/verify/tells.mjs')));
+          const configuredAccents = loadSloppyConfig(process.cwd())?.brand?.allowColors || [];
+          const res = await module.runTellAudit(target, { timeoutMs: 15000, browser: await ensureBrowser(), allowAccents: configuredAccents });
+          sections.tells = res;
+          if (res.unavailable) worstExit = Math.max(worstExit, 2);
+          if (!json) {
+            console.log(`\n======================================================`);
+            console.log(`SLOPPY RENDERED TELLS (ADVISORY)`);
+            console.log(`======================================================\n`);
+            console.log(`Target:   ${res.target} (${res.mode})`);
+            console.log(`Summary:  ${res.summary}`);
+            for (const finding of res.findings) console.log(`  [${finding.severity.toUpperCase()}] ${finding.rule}: ${finding.message}`);
+            for (const screenshot of res.screenshots || []) console.log(`Screenshot: ${screenshot}`);
+            if (res.unavailable) console.error(`Rendered tells unavailable: ${res.unavailable}`);
           }
         }
 
@@ -1443,6 +1474,8 @@ export async function runCli(args: string[]) {
       }
 
       const force = args.includes('--force');
+      const lookIdx = args.indexOf('--look');
+      const requestedLook = lookIdx !== -1 && args[lookIdx + 1] && !args[lookIdx + 1].startsWith('-') ? args[lookIdx + 1] : null;
       const configPath = path.resolve(process.cwd(), 'sloppy.config.json');
       if (writeFileSafe(configPath, JSON.stringify(stack.suggestedConfig, null, 2) + '\n', force) !== 'exists') {
         console.log(`\n[SUCCESS] Generated ./sloppy.config.json tailored to detected stack.`);
@@ -1451,10 +1484,13 @@ export async function runCli(args: string[]) {
       }
 
       const designPath = path.resolve(process.cwd(), 'DESIGN.md');
-      if (writeFileSafe(designPath, DESIGN_MD_TEMPLATE, force) !== 'exists') {
-        console.log(`[SUCCESS] Generated ./DESIGN.md design contract (token lock: palette, type, radius, blur cap, signature, motion scale).`);
+      const designContent = requestedLook ? materialDesignMd(getLook(requestedLook)) : DESIGN_MD_TEMPLATE;
+      if (writeFileSafe(designPath, designContent, force) !== 'exists') {
+        console.log(requestedLook
+          ? `[SUCCESS] Generated ./DESIGN.md from the "${getLook(requestedLook).name}" material (palette, type scale, radius, density, motif, motion contract).`
+          : '[SUCCESS] Generated ./DESIGN.md design contract (token lock: palette, type, radius, blur cap, signature, motion scale).');
       } else {
-        console.log(`[INFO] ./DESIGN.md already exists. Pass --force to regenerate the token-lock template.`);
+        console.log('[INFO] ./DESIGN.md already exists. Pass --force to regenerate the token-lock template.');
       }
 
       const motionPath = path.resolve(process.cwd(), 'sloppy.motion.json');
@@ -1507,20 +1543,62 @@ export async function runCli(args: string[]) {
     }
 
     case 'looks': {
+      if (args.includes('--deal')) {
+        const countIdx = args.indexOf('--count');
+        const requested = countIdx !== -1 ? Number(args[countIdx + 1]) : 3;
+        const explicitTheme = args.includes('--dark') ? 'dark' : args.includes('--light') ? 'light' : undefined;
+        // Without an explicit theme, the saved brief kind sets the bias (tech and gaming lean dark).
+        let kindTheme: 'light' | 'dark' | 'either' | undefined;
+        try {
+          const saved = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), BRIEF_FILE), 'utf8')) as { kind?: unknown };
+          if (typeof saved.kind === 'string' && isSiteKind(saved.kind)) kindTheme = policyFor(saved.kind).themeBias;
+        } catch {
+          // No brief saved: the deal is unbiased.
+        }
+        const dealt = dealLooks({
+          count: Number.isFinite(requested) ? requested : 3,
+          theme: explicitTheme ?? (kindTheme === 'either' ? undefined : kindTheme),
+          cwd: process.cwd(),
+          allowLoudAccent: args.includes('--allow-loud-accent'),
+          record: !args.includes('--no-record')
+        });
+        if (json) { emitJson(dealt); break; }
+        console.log(`\nSLOPPY LOOK DEAL (${dealt.length} looks, recent looks excluded)\n`);
+        for (const look of dealt) {
+          const material = resolveMaterial(look);
+          const convergence = assessConvergence(fingerprintLook(look));
+          console.log(`* ${look.name.toUpperCase()} [${look.theme.toUpperCase()}]  accent ${look.accent}  ground ${look.background}`);
+          console.log(`  ${look.description}`);
+          console.log(`  motif: ${material.layoutMotif}`);
+          console.log(`  type: display ${material.typeScale.display}px / body ${material.typeScale.body}px  radius ${material.radius}px  density ${material.density}`);
+          if (convergence) console.log(`  [CONVERGENCE] ${convergence.cluster}: ${convergence.reason}`);
+        }
+        console.log(`\nHistory: ${args.includes('--no-record') ? 'not recorded' : '.sloppy/dealt-looks.json'}`);
+        break;
+      }
       const isNext = args.includes('--next');
       if (isNext) {
         const theme = args.includes('--dark') ? 'dark' : args.includes('--light') ? 'light' : undefined;
-        const material = getNextMaterial({ theme });
-        if (json) { emitJson(material); break; }
+        const materialLook = getNextMaterial({ theme });
+        const material = resolveMaterial(materialLook);
+        const fingerprint = fingerprintLook(materialLook);
+        const convergence = assessConvergence(fingerprint);
+        if (json) { emitJson({ ...toMaterial(materialLook), fingerprint, convergence }); break; }
         console.log(`\n======================================================`);
         console.log(`SLOPPY NEXT MATERIAL (Anti-Repetition Engine)`);
         console.log(`======================================================\n`);
         console.log(`Selected Material: ${material.name.toUpperCase()} [${material.theme.toUpperCase()}]`);
         console.log(`Description:       ${material.description}`);
-        console.log(`Surfaces:          ground: ${material.background} | s1: ${material.surface1} | s2: ${material.surface2} | s3: ${material.surface3}`);
+        console.log(`Surfaces:          ground: ${material.ground} | s1: ${material.surfaces[0]} | s2: ${material.surfaces[1]} | s3: ${material.surfaces[2]}`);
         console.log(`Accent:            ${material.accent}`);
         console.log(`Border:            ${material.border}`);
         if (material.fontSans) console.log(`Typography:        ${material.fontSans}`);
+        console.log(`Type scale:        display ${material.typeScale.display}px | heading ${material.typeScale.heading}px | body ${material.typeScale.body}px | label ${material.typeScale.label}px`);
+        console.log(`Radius / density:  ${material.radius}px / ${material.density}`);
+        console.log(`Layout motif:      ${material.layoutMotif}`);
+        console.log(`Component identity: ${material.componentIdentity}`);
+        console.log(`Motion contract:   ${material.motion.fast}/${material.motion.base}/${material.motion.slow}ms, ${material.motion.easeEnter}`);
+        if (convergence) console.log(`\n[CONVERGENCE WARNING] ${convergence.cluster}: ${convergence.reason}. Declare a brand token or deal again.`);
         console.log(`\n[HISTORY UPDATED] Dealt "${material.name}". Anti-repetition tracker updated.`);
         break;
       }
@@ -1540,6 +1618,98 @@ export async function runCli(args: string[]) {
         if (look.fontSans) console.log(`  Type:        ${look.fontSans}`);
         if (look.source) console.log(`  Source:      ${look.source.site} (${look.source.url}) via Refero Styles`);
         console.log('');
+      }
+      break;
+    }
+
+    case 'brief': {
+      const text = args.filter((arg, index) => arg !== 'brief' && !arg.startsWith('--') && !(index > 0 && args[index - 1] === '--file')).join(' ').trim();
+      const fileIdx = args.indexOf('--file');
+      const briefText = fileIdx !== -1 && args[fileIdx + 1] ? fs.readFileSync(path.resolve(process.cwd(), args[fileIdx + 1]), 'utf8') : text;
+      if (!briefText) { fail('Usage: sloppy brief "<project brief>" [--write] [--json]   or   sloppy brief --file <path> [--write]', 2); break; }
+      const record = runBrief(briefText, { write: args.includes('--write') });
+      if (json) { emitJson(record); break; }
+      console.log(`\nSLOPPY BRIEF`);
+      for (const line of describeBrief(record)) console.log(line);
+      console.log(args.includes('--write') ? `\nSaved to ${BRIEF_FILE}. The finish gate will use this kind.` : `\nRun with --write to save the kind for the finish gate.`);
+      break;
+    }
+
+    case 'review': {
+      const target = args[1] && !args[1].startsWith('-') ? args[1] : '';
+      if (!/^https?:\/\//i.test(target)) { fail('Usage: sloppy review <http(s) URL> [--out <directory>] [--json]', 2); break; }
+      const outIdx = args.indexOf('--out');
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const outputDir = path.resolve(process.cwd(), outIdx !== -1 && args[outIdx + 1] ? args[outIdx + 1] : `.sloppy/reviews/${stamp}`);
+      if (fs.existsSync(outputDir)) { fail(`Review output already exists: ${outputDir}`, 2); break; }
+      const module = await import('@sloppy-ai/verify/tells').catch(async () => import(path.resolve(ROOT_DIR, 'packages/verify/tells.mjs')));
+      const result = await module.runTellAudit(target, {
+        timeoutMs: 15000,
+        screenshotDir: outputDir,
+        allowAccents: loadSloppyConfig(process.cwd())?.brand?.allowColors || []
+      });
+      if (result.unavailable) { fail(`Fresh review not created: ${result.unavailable}`, 2); break; }
+      let briefText: string | null = null;
+      try { briefText = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), BRIEF_FILE), 'utf8')).brief || null; } catch {}
+      const prompt = createFreshReviewPrompt({
+        target,
+        brief: briefText,
+        designContract: readOptionalFile(path.resolve(process.cwd(), 'DESIGN.md')),
+        screenshots: result.screenshots.map((file: string) => path.relative(process.cwd(), file)),
+        findings: result.findings
+      });
+      fs.writeFileSync(path.join(outputDir, 'review.md'), prompt, { encoding: 'utf8', flag: 'wx' });
+      const output = { target, outputDir, screenshots: result.screenshots, findings: result.findings, promptPath: path.join(outputDir, 'review.md') };
+      if (json) emitJson(output);
+      else console.log(`Saved a fresh-context review pack to ${outputDir}. Read review.md with the screenshots in a new reviewer context.`);
+      break;
+    }
+
+    case 'eval': {
+      const inputPath = args[1] && !args[1].startsWith('-') ? path.resolve(process.cwd(), args[1]) : '';
+      if (!inputPath) { fail('Usage: sloppy eval <results.json> [--json]', 2); break; }
+      try {
+        const summary = summarizeEvaluation(JSON.parse(fs.readFileSync(inputPath, 'utf8')));
+        if (json) emitJson(summary);
+        else console.log(JSON.stringify(summary, null, 2));
+      } catch (error) { fail(`Evaluation failed: ${(error as Error).message}`, 2); }
+      break;
+    }
+
+    case 'gate': {
+      if (args.includes('--install')) {
+        for (const line of installGate(process.cwd())) console.log(line);
+        console.log(`Run \`sloppy gate\` to check the working tree now. Add waivers to .sloppy/waivers.json only with a real reason.`);
+        break;
+      }
+      const hookMode = args.includes('--hook');
+      const targets = args.filter(arg => !arg.startsWith('--') && arg !== 'gate');
+      try {
+        const result = runGate(args, {
+          changed: () => collectGitChangedFiles('changed', targets),
+          audit: (file) => checkFiles([file], { maxScore: 100, failOn: 'none', cache: false }).files.flatMap(f => f.violations.map(v => ({
+            id: v.type,
+            severity: v.severity as GateFinding['severity'],
+            file: f.path,
+            line: v.line,
+            message: v.message,
+            recommendation: v.recommendation
+          })))
+        });
+        if (hookMode) { process.exitCode = 0; break; }
+        if (json) { emitJson(result); process.exitCode = result.exit; break; }
+        console.log(`\nSLOPPY FINISH GATE: ${result.label} (round ${result.round} of ${result.maxRounds}, ${result.waivedCount} waived)`);
+        for (const line of summarize(result.blocking, 50).split('\n').filter(Boolean)) console.log(line);
+        if (result.label === 'OPEN') console.log('Round limit reached. The gate has stopped blocking this turn; review the list above with the user.');
+        process.exitCode = result.exit;
+      } catch (error) {
+        if (hookMode) {
+          // A broken gate must not trap the agent in a loop; report and let the turn end.
+          console.error(`sloppy gate failed open: ${(error as Error).message}`);
+          process.exitCode = 0;
+          break;
+        }
+        fail(`sloppy gate: ${(error as Error).message}`, 2);
       }
       break;
     }
@@ -1589,13 +1759,17 @@ Combining MIT Component Ecosystems (stageshow, shadcn, motion-primitives, magicu
 Usage:
   sloppy setup [--write|-w]     All-in-one setup: configure MCP clients and link Agent Skills
   sloppy check <paths...|url>   Gate files on slop score, severity, and craft grade (--code, --compact, --render)
+  sloppy brief "<brief>"      Classify a project brief into a site kind (--write saves it for the gate)
+  sloppy gate [paths...]      Finish gate over changed files: audit, guards, assets, waivers (--hook, --install, --reset, --json)
   sloppy audit <file|dir>     Audit code or directory for AI slop anti-patterns (--strict, --floor-only, --code)
   sloppy gain                 Display measured craft value scoreboard & token efficiency
   sloppy rubric <file>        Evaluate code against 10-point Craft Rubric (Grade A+ to F)
   sloppy plan <file>          Generate structured repair plan with confidence & risk scores
   sloppy fix <file> [--diff|--check|--write]  Review or apply a proposed repair
   sloppy fix --stdin [--json]  Transform source from stdin
-  sloppy verify [target]      Run browser or static verification (flags combine: --multi-width, --a11y, --motion <spec>, --repeat N, --baseline <path>)
+  sloppy review <url>         Capture screenshots and print a fresh-context review packet (--json)
+  sloppy eval <file.json>     Summarize blinded pairs and per-rule detector cases (--json)
+  sloppy verify [target]      Run browser or static verification (flags combine: --multi-width, --a11y, --tells, --motion <spec>, --repeat N, --baseline <path>)
   sloppy rules                List canonical rule IDs with tier, severity, and auto-fix/detect-only mode
   sloppy install-mcp --client <client>  Configure an MCP client
   sloppy version [--json]     Show CLI and core versions
@@ -1604,8 +1778,8 @@ Usage:
   sloppy list [library]       List all components or filter by library
   sloppy libs                 Show the 7 integrated UI libraries and their design roles
   sloppy add <componentId>    Install a component directly into your project
-  sloppy init                 Scaffold the React kit, DESIGN.md, and sloppy.motion.json
-  sloppy looks                View available design looks and token scales
+  sloppy init [--from <url>|--look <name>]  Scaffold the React kit, DESIGN.md (optionally from a material), and sloppy.motion.json
+  sloppy looks                View available design looks and token scales (--deal [--count N] deals distinct looks)
   sloppy dev                  Launch visual playground on http://127.0.0.1:1355
   sloppy mcp                  Start the stdio Model Context Protocol server
   sloppy help                 Show this help screen
