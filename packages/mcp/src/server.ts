@@ -151,13 +151,13 @@ export function createSloppyServer() {
     {
       capabilities: { tools: {} },
       instructions:
-        'Anti-Slop closed loop: call sloppy_check before and after edits. Never claim a file is slop-free without a fresh check. ' +
-        'Ponytail Lazy UI Ladder: (1) UI YAGNI—never build speculative cards, search bars, filter pills, or modal wizards not requested; ' +
-        '(2) Native platform first—reach for semantic <button>, <select>, <dialog>, <input> before hand-rolling div soup; ' +
-        '(3) Single surface elevation—1 clean elevated surface beats nested cards inside cards; ' +
-        '(4) Restrained motion—plain CSS transitions over unearned loops, always guard reduced motion; ' +
-        '(5) Radical copy budget—max 3-7 words per header, zero cheerleading or fake stats. ' +
-        'Prefer sloppy_plan or sloppy_fix with write:false and review diff before writing.'
+        'Closed loop: run sloppy_check before/after edits; never claim clean without a fresh check. ' +
+        'Ponytail UI Ladder: (1) YAGNI—skip unrequested widgets/filters/chrome; ' +
+        '(2) Native first—use <button>, <select>, <dialog>, <input>, CSS grid over div soup; ' +
+        '(3) Single surface—1 elevated step, no nested cards; ' +
+        '(4) Restrained motion—CSS transitions, guard reduced motion, zero unearned loops; ' +
+        '(5) Copy budget—3-7 word headers, zero hype/fake stats, <Bar /> placeholders. ' +
+        'Prefer sloppy_check(compact:true) for quick scans and sloppy_fix(write:false) before writing.'
     }
   );
 
@@ -200,6 +200,13 @@ export function createSloppyServer() {
         const ok = audit.slopScore <= maxScore && !audit.violations.some((v) => threshold >= 0 && rank.indexOf(v.severity) >= threshold);
 
         if (input.compact) {
+          const grouped = new Map<string, number[]>();
+          for (const v of audit.violations) {
+            const key = `${v.tier}:${v.ruleId || v.type}`;
+            let lines = grouped.get(key);
+            if (!lines) { lines = []; grouped.set(key, lines); }
+            lines.push(v.line || 1);
+          }
           return {
             content: [
               {
@@ -208,7 +215,7 @@ export function createSloppyServer() {
                   ok,
                   score: audit.slopScore,
                   grade: gradeFromScore(audit.slopScore),
-                  issues: audit.violations.map(v => `${v.tier}:${v.ruleId || v.type}@L${v.line}`)
+                  issues: [...grouped.entries()].map(([k, lines]) => `${k}@L${lines.join(',')}`)
                 })
               }
             ]
@@ -216,9 +223,23 @@ export function createSloppyServer() {
         }
 
         const rubric = evaluateCraftRubric(code, { filepath: input.path, componentType: input.componentType, strict: input.strict, audit });
+        const fixableIds = [...new Set(
+          audit.violations
+            .filter(v => CANONICAL_RULES[v.type]?.mode === 'auto-fix')
+            .map(v => v.ruleId || v.type)
+        )];
         const nextActions = audit.violations.length > 0
-          ? (input.path ? [`Run: sloppy fix ${input.path} --diff`, `Re-run: sloppy check ${input.path}`] : ['Review suggested repairs and re-run sloppy_check'])
+          ? fixableIds.length > 0
+            ? (input.path
+                ? [`Auto-fixable (${fixableIds.join(', ')}): sloppy fix ${input.path} --only ${fixableIds.join(',')} --diff`, `Re-run: sloppy check ${input.path}`]
+                : [`Run sloppy_fix with only: ${JSON.stringify(fixableIds)} and write:false, then re-run sloppy_check`])
+            : ['Manual repair required (no auto-fix rules matched); fix flagged lines and re-run sloppy_check']
           : [];
+        const compactViolations = audit.violations.map(v => {
+          if (!v.evidence || v.evidence.description !== v.message) return v;
+          const { description: _, ...restEvidence } = v.evidence;
+          return { ...v, evidence: restEvidence };
+        });
 
         return {
           content: [
@@ -228,7 +249,7 @@ export function createSloppyServer() {
                 ok,
                 score: audit.slopScore,
                 grade: rubric.grade,
-                violations: audit.violations,
+                violations: compactViolations,
                 nextActions
               })
             }
@@ -285,7 +306,8 @@ export function createSloppyServer() {
           written = true;
         }
 
-        const includeCode = input.includeCode ?? !written;
+        const changed = transformed.transformedCode !== code;
+        const includeCode = input.includeCode ?? (!written && changed);
         const fixPayload: {
           changed: boolean;
           written: boolean;
@@ -298,12 +320,12 @@ export function createSloppyServer() {
           wiringGuard: unknown;
           manualReviewItems: string[];
         } = {
-          changed: transformed.transformedCode !== code,
+          changed,
           written,
           changesApplied: transformed.changesApplied,
           isValidSyntax: transformed.isValidSyntax,
           unifiedDiff: transformed.unifiedDiff,
-          postAudit: written
+          postAudit: (written || !changed)
             ? { slopScore: transformed.postAudit.slopScore, violations: transformed.postAudit.stats.totalViolations }
             : transformed.postAudit,
           only: only ?? null,
