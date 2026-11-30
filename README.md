@@ -1,12 +1,19 @@
+<div align="center">
+
 # Sloppy
 
-**The anti-slop design engine and quality gate for your coding agent.**
-
-[![npm version](https://img.shields.io/npm/v/@sloppy-ai/cli.svg?style=flat-square)](https://www.npmjs.com/package/@sloppy-ai/cli)
-[![license](https://img.shields.io/npm/l/@sloppy-ai/cli.svg?style=flat-square)](LICENSE)
-[![CI Status](https://img.shields.io/github/actions/workflow/status/Pavanspoojary/sloppy/ci.yml?branch=main&style=flat-square)](https://github.com/Pavanspoojary/sloppy/actions)
+**The anti-slop design engine, quality gate, and visual craft system for your coding agent.**
 
 Catch low-taste AI UI anti-patterns—unwarranted purple gradients, unanchored floating windows, sparkle icons, fake metric proof, and unearned bouncy loops—before they ship.
+
+[![npm version](https://img.shields.io/npm/v/@sloppy-ai/cli.svg?style=flat-square&color=black)](https://www.npmjs.com/package/@sloppy-ai/cli)
+[![license](https://img.shields.io/npm/l/@sloppy-ai/cli.svg?style=flat-square&color=blue)](LICENSE)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/Pavanspoojary/sloppy/ci.yml?branch=main&style=flat-square)](https://github.com/Pavanspoojary/sloppy/actions)
+[![npm downloads](https://img.shields.io/npm/dm/@sloppy-ai/cli.svg?style=flat-square&color=2e7d32)](https://www.npmjs.com/package/@sloppy-ai/cli)
+
+[Quickstart](#quickstart) • [Top Components](#top-component-libraries--archetypes) • [Why Sloppy](#why) • [MCP & Skills](#three-ways-sloppy-runs) • [Rules](docs/RULES.md)
+
+</div>
 
 ---
 
@@ -81,6 +88,28 @@ Stripping slop without aesthetic direction creates a sterile gray void. Sloppy p
 | **Copywriting** | "10x faster with magical AI" | Empty strings or placeholder text | Marketing claims in brand font | Concrete technical metrics + quiet `<Bar />` bars |
 | **Iconography** | Sparkles & magic wands everywhere | Zero icons (blank buttons) | Uncurated icon sets | Semantic icons (`Activity`, `Zap`, `Terminal`) |
 | **Verdict** | **Grade D (55/100)**: Low-taste slop | **Grade B (82/100)**: Sterile gray void | **Grade C (74/100)**: Styled slop | **Grade A+ (100/100)**: Lively Mastercraft |
+
+---
+
+## Top Component Libraries & Archetypes
+
+Sloppy does not merely strip slop into a sterile gray void—it ships with 5 permissive bundled component libraries, 74 production patterns, and 10 certified master archetypes to rebuild interfaces with world-class craft:
+
+| Library | Directory | Best For | Key Primitives |
+| :--- | :--- | :--- | :--- |
+| **Stageshow** | `packages/components/stageshow` | Believable product UI & stage framing | `<Stage>`, `<Window>`, `<Phone>`, `<Row>`, `<Roll>`, `<Count>` |
+| **shadcn / Radix** | `packages/components/shadcn` | Accessible interactive controls | `<Button>`, `<Dialog>`, `<DropdownMenu>`, `<Tabs>`, `<Tooltip>` |
+| **MagicUI** | `packages/components/magicui` | High-impact framing & bento layouts | `<BentoGrid>`, `<BentoCard>`, `<BorderBeam>`, `<Marquee>` |
+| **Motion Primitives** | `packages/components/motion-primitives` | High-craft micro-interactions | `<Popover>`, `<TextEffect>`, `<AnimatedTabs>`, `<Tilt>` |
+| **KokonutUI** | `packages/components/kokonutui` | Contemporary AI inputs & canvas meshes | `<AiInput>`, `<ShapeHero>`, `<FlowField>`, `<MatrixCard>` |
+
+### Proven Pattern Archetypes
+
+* **`dark-bento` / `ruled-bento`**: Stepped dark ground (`bg-neutral-950` / `bg-neutral-900`) with asymmetric bento cells replacing uniform boxed cards.
+* **`hero-demo` / `dark-hero`**: High-craft hero section with terminal or app satellite straddling the boundary.
+* **`ai-agent-cockpit`**: Multi-agent status dashboard, log waterfall, and keyboard-driven controls with zero purple gradients.
+* **`developer-platform-hero`**: Clean monospace telemetry, interactive code block, and copy feedback.
+* **`fintech-billing-suite`**: Dense data table with quiet rolling totals, inline cell edits, and clear elevation.
 
 ---
 
