@@ -159,7 +159,9 @@ export function auditTellSnapshot(snapshot, options = {}) {
   }
 
   return {
-    ok: findings.length === 0,
+    ok: true,
+    clean: findings.length === 0,
+    advisory: true,
     findings,
     checked: ['gradient text fill', 'purple gradient hue', 'emerald accent cluster', 'radius uniformity', 'backdrop blur count', 'glow shadows', 'uniform card rows']
   };
@@ -364,7 +366,7 @@ export async function runTellAudit(target, options = {}) {
         screenshots.push(screenshot);
       }
     }
-    const result = { ok: findings.length === 0, findings, checked: auditTellSnapshot({}).checked };
+    const result = { ok: true, clean: findings.length === 0, findings, checked: auditTellSnapshot({}).checked };
     return {
       target,
       mode: 'browser',

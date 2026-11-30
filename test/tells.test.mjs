@@ -62,7 +62,8 @@ test('uniform radius, blur overuse, glows, and card rows are capped to one findi
   assert.equal(rules.filter((rule) => rule === 'tells.blurOveruse').length, 1);
   assert.equal(rules.filter((rule) => rule === 'tells.glowShadow').length, 1);
   assert.equal(rules.filter((rule) => rule === 'tells.uniformCardRow').length, 2);
-  assert.equal(result.ok, false);
+  assert.equal(result.ok, true, 'craft tells do not fail the verification gate');
+  assert.equal(result.clean, false);
 });
 
 test('rgbToHsl maps the purple and emerald bands', () => {
