@@ -88,6 +88,14 @@ const MATERIAL_OVERRIDES: Record<string, MaterialOverride> = {
     layoutMotif: 'full-bleed product frame, one accent signal',
     componentIdentity: 'true black ground, stepped dark surfaces, no glow',
     typeScale: { display: 68, heading: 34, body: 16, label: 12 }
+  },
+  stageshow: {
+    radius: 10,
+    density: 'comfortable',
+    layoutMotif: 'grounded frame with asymmetric bento satellites and bleeds',
+    componentIdentity: 'crisp 1px borders, stepped dark surfaces, living micro-interactions',
+    typeScale: { display: 56, heading: 32, body: 15, label: 12 },
+    motion: { fast: 120, base: 180, slow: 280, signature: 'snappy tactile micro-interaction with cause-driven entrance' }
   }
 };
 

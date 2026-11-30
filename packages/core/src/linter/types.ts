@@ -268,7 +268,7 @@ export interface AuditOptions {
 }
 
 export interface TransformOptions {
-  look?: 'linear' | 'minimal' | 'dark-hero' | 'raycast' | 'radix' | 'blueprint' | 'glass';
+  look?: 'linear' | 'minimal' | 'dark-hero' | 'raycast' | 'radix' | 'blueprint' | 'glass' | 'stageshow' | string;
   budgetWords?: boolean;
   filepath?: string;
   kept?: boolean;

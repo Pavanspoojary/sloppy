@@ -194,6 +194,29 @@ const CORE_LOOKS: Record<string, LookDefinition> = {
       '--ss-text-muted': '#a3a3a3',
       '--ss-accent': '#10b981'
     }
+  },
+  stageshow: {
+    name: 'stageshow',
+    theme: 'dark',
+    description: 'Stepped surfaces in quiet grays, crisp 1px borders, high-contrast tight typography, living micro-interactions.',
+    accent: '#3b82f6',
+    background: '#09090b',
+    surface1: '#121215',
+    surface2: '#18181b',
+    surface3: '#27272a',
+    border: 'rgba(255, 255, 255, 0.1)',
+    text: '#f4f4f5',
+    textMuted: '#a1a1aa',
+    cssVariables: {
+      '--ss-bg': '#09090b',
+      '--ss-surface-1': '#121215',
+      '--ss-surface-2': '#18181b',
+      '--ss-surface-3': '#27272a',
+      '--ss-border': 'rgba(255, 255, 255, 0.1)',
+      '--ss-text': '#f4f4f5',
+      '--ss-text-muted': '#a1a1aa',
+      '--ss-accent': '#3b82f6'
+    }
   }
 };
 

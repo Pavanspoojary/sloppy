@@ -124,14 +124,132 @@ function applyOnce(code: string, options: TransformOptions, allowedRules: Set<st
 
   // Each transformation records the exact class value it replaces, so a repair
   // plan can present a patch that reproduces the rewritten result faithfully.
-  const rewriteClassText = (text: string, forceGradient = false) => {
-    const gradient = isRuleAllowed('PURPLE_GRADIENT_SLOP', 'VIS-02') && (forceGradient || (/bg-gradient-to-\w+/.test(text) && /(?:from|via|to)-(?:purple|indigo|violet|fuchsia)-\d{3}/i.test(text)));
+  const rewriteClassText = (text: string, forceGradient = false, tagName?: string, isInteractive = false) => {
     let next = text;
+
+    // VIS-01: Hero gradient clipped text -> solid high-contrast tight-tracking typography
+    if (isRuleAllowed('HERO_GRADIENT_TEXT', 'VIS-01') && next.includes('bg-clip-text') && (next.includes('text-transparent') || /\btext-transparent\b/.test(next))) {
+      if (/bg-(?:gradient-to-|linear-)/.test(next) || (/\bfrom-/.test(next) && /\bto-/.test(next))) {
+        const headingType = light ? 'text-neutral-900 font-semibold tracking-tight' : 'text-neutral-100 font-semibold tracking-tight';
+        const before = next;
+        const stripped = next
+          .replace(/\bbg-clip-text\b/g, '')
+          .replace(/\btext-transparent\b/g, '')
+          .replace(/\bbg-(?:gradient-to-\w+|linear-\w+)\b/g, '')
+          .replace(/\b(?:from|via|to)-(?:[a-z]+|\[[^\]]+\])-\d+(?:\/\d+)?\b/g, '')
+          .replace(/\b(?:from|via|to)-\[[^\]]+\]\b/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        const after = `${stripped} ${headingType}`.replace(/\s+/g, ' ').trim();
+        if (after !== before) {
+          items.push({ type: 'HERO_GRADIENT_TEXT', original: before, replacement: after, explanation: 'Replaced clipped gradient heading with solid high-contrast, tight-tracking typography.' });
+          next = after;
+        }
+      }
+    }
+
+    // VIS-02: Purple / Indigo gradient slop
+    const gradient = isRuleAllowed('PURPLE_GRADIENT_SLOP', 'VIS-02') && (forceGradient || (/bg-gradient-to-\w+/.test(next) && /(?:from|via|to)-(?:purple|indigo|violet|fuchsia)-\d{3}/i.test(next)));
     if (gradient) {
       const afterGradient = next.replace(GRADIENT_DIRECTION, () => gradientReplacement).replace(PURPLE_STOP, '').replace(/[ \t]{2,}/g, ' ').trim();
-      if (afterGradient !== text) items.push({ type: 'PURPLE_GRADIENT_SLOP', original: text, replacement: afterGradient, explanation: 'Replaced purple and indigo gradient tokens with a grounded surface treatment.' });
-      next = afterGradient;
+      if (afterGradient !== next) {
+        items.push({ type: 'PURPLE_GRADIENT_SLOP', original: next, replacement: afterGradient, explanation: 'Replaced purple and indigo gradient tokens with a grounded surface treatment.' });
+        next = afterGradient;
+      }
     }
+
+    // MOT-06: Cross-property transition-all -> targeted property transitions
+    if (isRuleAllowed('TRANSITION_ALL_SLOP', 'MOT-06') && /\btransition-all\b/.test(next)) {
+      const before = next;
+      const after = next.replace(/\btransition-all\b/g, 'transition-[color,background-color,border-color,opacity,transform]').replace(/\s+/g, ' ').trim();
+      if (after !== before) {
+        items.push({ type: 'TRANSITION_ALL_SLOP', original: before, replacement: after, explanation: 'Replaced transition-all with targeted property transitions.' });
+        next = after;
+      }
+    }
+
+    // MOT-07: Sluggish interaction durations on interactive controls
+    if (isRuleAllowed('SLOW_INTERACTION_MOTION', 'MOT-07') && /\bduration-(?:500|700|1000)\b/.test(next) && (isInteractive || /\b(?:hover:|focus:|active:)/.test(next))) {
+      const before = next;
+      const after = next.replace(/\bduration-(?:500|700|1000)\b/g, 'duration-150');
+      if (after !== before) {
+        items.push({ type: 'SLOW_INTERACTION_MOTION', original: before, replacement: after, explanation: 'Replaced sluggish interaction duration with snappy 150ms feedback.' });
+        next = after;
+      }
+    }
+
+    // VIS-07: Colored ambient glow shadows -> grounded 1px border elevation
+    if (isRuleAllowed('GLOW_SHADOW', 'VIS-07')) {
+      const glowPattern = /\b(?:shadow|drop-shadow)-(?:emerald|green|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|red|orange|amber|yellow|lime)(?:-\d{3})?(?:\/\d+)?\b|\b(?:shadow|drop-shadow)-\[[^\]]*(?:#[0-9a-f]{3,8}|rgba?\()[^\]]*\]\b/gi;
+      if (glowPattern.test(next)) {
+        const before = next;
+        const borderToken = light ? 'border-neutral-200/80 shadow-sm' : 'border-neutral-800/80 shadow-sm';
+        const after = next.replace(glowPattern, borderToken).replace(/\s+/g, ' ').trim();
+        if (after !== before) {
+          items.push({ type: 'GLOW_SHADOW', original: before, replacement: after, explanation: 'Replaced colored ambient glow shadow with grounded 1px border elevation.' });
+          next = after;
+        }
+      }
+    }
+
+    // VIS-06: Blur overuse on static cards -> solid surface with 1px border
+    if (isRuleAllowed('BLUR_OVERUSE', 'VIS-06')) {
+      const blurPattern = /\bbackdrop-blur-(?:xl|2xl|3xl)\b/g;
+      if (blurPattern.test(next) && /\bbg-(?:white|black|neutral-\d+|zinc-\d+|slate-\d+)\/(?:10|20|30|40)\b/.test(next)) {
+        const before = next;
+        const surfaceToken = light ? 'bg-white border border-neutral-200' : 'bg-neutral-900 border border-neutral-800';
+        const after = next.replace(blurPattern, '').replace(/\bbg-(?:white|black|neutral-\d+|zinc-\d+|slate-\d+)\/(?:10|20|30|40)\b/g, surfaceToken).replace(/\s+/g, ' ').trim();
+        if (after !== before) {
+          items.push({ type: 'BLUR_OVERUSE', original: before, replacement: after, explanation: 'Replaced excessive glassmorphism blur with grounded solid surface and border.' });
+          next = after;
+        }
+      }
+    }
+
+    // VIS-09: Made-up AI badge purple styling -> restrained neutral status pill
+    if (isRuleAllowed('MADE_UP_AI_BADGE', 'VIS-09') && /(?:bg|border)-purple-(?:500|600|700|800|900)/.test(next) && /rounded-full/.test(next)) {
+      const before = next;
+      const pillTokens = light ? 'bg-neutral-100 text-neutral-700 border border-neutral-200' : 'bg-neutral-800/60 text-neutral-300 border border-neutral-700/60';
+      const after = next
+        .replace(/\bbg-purple-\d+(?:\/\d+)?\b/g, '')
+        .replace(/\btext-purple-\d+\b/g, '')
+        .replace(/\bborder-purple-\d+(?:\/\d+)?\b/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const replaced = `${after} ${pillTokens}`.replace(/\s+/g, ' ').trim();
+      if (replaced !== before) {
+        items.push({ type: 'MADE_UP_AI_BADGE', original: before, replacement: replaced, explanation: 'Replaced synthetic AI badge styling with restrained neutral status pill.' });
+        next = replaced;
+      }
+    }
+
+    // VIS-08: Low-contrast washed out text -> legible WCAG AA contrast
+    if (isRuleAllowed('LOW_CONTRAST_GRAY', 'VIS-08') && !light && /\btext-(?:gray|zinc|neutral)-500\b/.test(next)) {
+      const before = next;
+      const after = next.replace(/\btext-(?:gray|zinc|neutral)-500\b/g, 'text-neutral-400');
+      if (after !== before) {
+        items.push({ type: 'LOW_CONTRAST_GRAY', original: before, replacement: after, explanation: 'Elevated low-contrast text to meet WCAG AA contrast threshold.' });
+        next = after;
+      }
+    }
+
+    // LIV-01: Sterile surface micro-interactions for interactive controls
+    if (isInteractive && isRuleAllowed('STERILE_SURFACE_SLOP', 'LIV-01')) {
+      const hasInteractiveState = /\b(?:hover:|active:|focus:|focus-visible:|group-hover:)/.test(next);
+      if (!hasInteractiveState && next.length > 0) {
+        const before = next;
+        const affordance = light
+          ? 'transition-colors duration-150 hover:bg-neutral-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400'
+          : 'transition-colors duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400';
+        const after = `${next} ${affordance}`.replace(/\s+/g, ' ').trim();
+        if (after !== before) {
+          items.push({ type: 'STERILE_SURFACE_SLOP', original: before, replacement: after, explanation: 'Injected tactile hover, active, and focus micro-interactions on interactive control.' });
+          next = after;
+        }
+      }
+    }
+
+    // MOT-01: Unearned looping animations
     if (!progressAffordance && isRuleAllowed('UNEARNED_ANIMATION', 'MOT-01')) {
       next = next.replace(ANIMATION_TOKEN, (match) => {
         const replacement = animationReplacement(match);
@@ -143,28 +261,42 @@ function applyOnce(code: string, options: TransformOptions, allowedRules: Set<st
   };
 
   const rewriteStyleText = (text: string) => {
-    if (!isRuleAllowed('PURPLE_GRADIENT_SLOP', 'VIS-02')) return text;
-    return text.replace(/(?:linear|radial|conic)-gradient\([^)]*(?:#7c3aed|#6366f1|#8b5cf6|#a855f7|rgba\(\s*124,\s*58,\s*237|rgba\(\s*99,\s*102,\s*241|purple|violet|indigo|fuchsia)[^)]*\)/gi, match => {
-      const replacement = light ? '#fafafa' : '#18181b';
-      items.push({ type: 'PURPLE_GRADIENT_SLOP', original: match, replacement, explanation: 'Converted inline purple gradient to a flat neutral surface.' });
-      return replacement;
-    });
+    let next = text;
+    if (isRuleAllowed('PURPLE_GRADIENT_SLOP', 'VIS-02')) {
+      next = next.replace(/(?:linear|radial|conic)-gradient\([^)]*(?:#7c3aed|#6366f1|#8b5cf6|#a855f7|rgba\(\s*124,\s*58,\s*237|rgba\(\s*99,\s*102,\s*241|purple|violet|indigo|fuchsia)[^)]*\)/gi, match => {
+        const replacement = light ? '#fafafa' : '#18181b';
+        items.push({ type: 'PURPLE_GRADIENT_SLOP', original: match, replacement, explanation: 'Converted inline purple gradient to a flat neutral surface.' });
+        return replacement;
+      });
+    }
+    if (isRuleAllowed('TRANSITION_ALL_SLOP', 'MOT-06') && /\btransition(?:-property)?\s*:\s*all\b/i.test(next)) {
+      const before = next;
+      next = next.replace(/\btransition(?:-property)?\s*:\s*all\b/gi, 'transition: color, background-color, border-color, opacity, transform');
+      if (next !== before) {
+        items.push({ type: 'TRANSITION_ALL_SLOP', original: before, replacement: next, explanation: 'Replaced transition: all in style with targeted property transitions.' });
+      }
+    }
+    return next;
   };
 
-  const rewriteExpression = (expression: string, style: boolean) => {
+  const rewriteExpression = (expression: string, style: boolean, tagName?: string, isInteractive = false) => {
     const spans = literalSpans(expression);
     if (!spans.length) return expression;
     const combined = style ? '' : spans.map(span => span.text).join(' ');
     const gradient = /bg-gradient-to-\w+/.test(combined) && /(?:from|via|to)-(?:purple|indigo|violet|fuchsia)-\d{3}/i.test(combined);
     let next = expression;
     for (const span of [...spans].reverse()) {
-      const replacement = style ? rewriteStyleText(span.text) : rewriteClassText(span.text, gradient);
+      const replacement = style ? rewriteStyleText(span.text) : rewriteClassText(span.text, gradient, tagName, isInteractive);
       if (replacement !== span.text) next = next.slice(0, span.start) + replacement + next.slice(span.end);
     }
     return next;
   };
 
   const rewriteTag = (tagText: string) => {
+    const tagMatch = /^<([A-Za-z0-9_$.-]+)/.exec(tagText);
+    const tagName = tagMatch ? tagMatch[1] : '';
+    const isInteractive = tagName === 'button' || tagName === 'a' || /\brole\s*=\s*["']button["']/.test(tagText);
+
     const edits: { start: number; end: number; text: string }[] = [];
     const attributes = /\b(className|class|style)\s*=\s*/g;
     let match: RegExpExecArray | null;
@@ -174,13 +306,13 @@ function applyOnce(code: string, options: TransformOptions, allowedRules: Set<st
         const quote = tagText[at], start = at + 1; let end = start;
         while (end < tagText.length) { if (tagText[end] === '\\') { end += 2; continue; } if (tagText[end] === quote) break; end++; }
         if (end >= tagText.length) break;
-        const inner = tagText.slice(start, end), replacement = name === 'style' ? rewriteStyleText(inner) : rewriteClassText(inner);
+        const inner = tagText.slice(start, end), replacement = name === 'style' ? rewriteStyleText(inner) : rewriteClassText(inner, false, tagName, isInteractive);
         if (replacement !== inner) edits.push({ start, end, text: replacement });
         attributes.lastIndex = end + 1;
       } else if (tagText[at] === '{') {
         const end = closingBrace(tagText, at);
         if (end < 0) break;
-        const expression = tagText.slice(at + 1, end), replacement = rewriteExpression(expression, name === 'style');
+        const expression = tagText.slice(at + 1, end), replacement = rewriteExpression(expression, name === 'style', tagName, isInteractive);
         if (replacement !== expression) edits.push({ start: at + 1, end, text: replacement });
         attributes.lastIndex = end + 1;
       }
@@ -244,6 +376,21 @@ function applyOnce(code: string, options: TransformOptions, allowedRules: Set<st
         });
       }
     }
+  }
+
+  // MED-01: Strip decorative raw emojis from UI chrome in favor of clean typography
+  if (isRuleAllowed('EMOJI_ICON_SLOP', 'MED-01')) {
+    const rawEmojiRegex = />(\s*)(?:[✨🚀🔥💡⚡🎉🏆🪄])\s*([^<]+)</gu;
+    out = out.replace(rawEmojiRegex, (match, ws, rest) => {
+      const replacement = `>${ws}${rest}<`;
+      items.push({
+        type: 'EMOJI_ICON_SLOP',
+        original: match,
+        replacement,
+        explanation: 'Stripped decorative raw emoji from UI text in favor of clean typography.'
+      });
+      return replacement;
+    });
   }
 
   // Framing and marketing copy are deliberately omitted: they require contextual review.

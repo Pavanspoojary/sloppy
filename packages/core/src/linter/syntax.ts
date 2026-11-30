@@ -20,7 +20,7 @@ export function validateSyntax(source: string): SyntaxValidationResult {
       const start = i;
       let previous = i - 1;
       while (previous >= 0 && /\s/.test(source[previous]) && source[previous] !== '\n') previous--;
-      const openingContext = i === 0 || source[i - 1] === '\n' || (previous >= 0 && source[previous] === '\n') || previous < 0 || /[({}>=;,?:&|]/.test(source[previous]) || source.slice(0, i).trimEnd().endsWith('/>') || (tags.length > 0 && delimiters[delimiters.length - 1]?.char !== '{');
+      const openingContext = i === 0 || source[i - 1] === '\n' || (previous >= 0 && source[previous] === '\n') || previous < 0 || /[({}>=;,?:&|]/.test(source[previous]) || source.slice(0, i).trimEnd().endsWith('/>') || (tags.length > 0 && delimiters[delimiters.length - 1]?.char !== '{') || /\breturn\s*$/.test(source.slice(Math.max(0, i - 10), i));
       const typeContext = /\b(?:extends|implements)\s*$/.test(source.slice(Math.max(0, i - 40), i));
       const closing = source[i + 1] === '/';
       const genericArrow = /^<\s*[A-Za-z_$][\w$]*(?:\s*,\s*[A-Za-z_$][\w$]*)*\s*>\s*\([^)]*\)(?:\s*:\s*[\w$.[\]|&<>]+)?\s*=>/.test(source.slice(i));
