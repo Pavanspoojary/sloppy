@@ -57,6 +57,8 @@ Use the 5 primary MCP tools with compact/summary flags to keep context lean:
 - `sloppy_catalog({ query, type, detail: "summary", limit: 10 })` — Search 5 MIT component libs (`stageshow`, `shadcn`, `motion-primitives`, `magicui`, `kokonutui`), 21 permissive motion ecosystems (`type: "motion"`), 74 patterns, 10 archetypes, and decoupled materials (`looks`). Pass `detail: "full"` only for source snippets.
 - `sloppy_rules({ topic, ruleId, tier, compact: true })` — Query guidelines, project stack (`topic: "stack"`), or single canonical rules (`ruleId: "MOT-03"`).
 
+**A scan or `sloppy_fix` is not a UI redesign.** Auto-fixes cover only a few safe, mechanical rules; layout, surface hierarchy, responsive framing, and most motion findings need contextual edits. When asked to remove UI slop, use findings as a brief, edit the relevant source to make visible improvements, then inspect the rendered result at desktop and mobile widths. Do not report success from a clean scan alone; say so when no visible change was made.
+
 ```bash
 # Fast agent CLI gates
 sloppy check src/ --changed --strict --compact --json

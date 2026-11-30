@@ -152,6 +152,7 @@ export function createSloppyServer() {
       capabilities: { tools: {} },
       instructions:
         'Closed loop: run sloppy_check before/after edits; never claim clean without a fresh check. ' +
+        'A scan or sloppy_fix is not a UI redesign: auto-fixes cover only a few mechanical rules. For UI cleanup, manually edit detect-only layout, hierarchy, responsive, and motion findings; verify the rendered UI at desktop and mobile widths. Do not stop after a clean scan if no visible change was made. ' +
         'Ponytail UI Ladder: (1) YAGNI—skip unrequested widgets/filters/chrome; ' +
         '(2) Native first—use <button>, <select>, <dialog>, <input>, CSS grid over div soup; ' +
         '(3) Single surface—1 elevated step, no nested cards; ' +
@@ -215,7 +216,10 @@ export function createSloppyServer() {
                   ok,
                   score: audit.slopScore,
                   grade: gradeFromScore(audit.slopScore),
-                  issues: [...grouped.entries()].map(([k, lines]) => `${k}@L${lines.join(',')}`)
+                  issues: [...grouped.entries()].map(([k, lines]) => `${k}@L${lines.join(',')}`),
+                  nextActions: audit.violations.length > 0
+                    ? ['Edit the flagged source; sloppy_fix covers only a few mechanical rules. Re-run sloppy_check after edits.']
+                    : []
                 })
               }
             ]
@@ -228,11 +232,20 @@ export function createSloppyServer() {
             .filter(v => CANONICAL_RULES[v.type]?.mode === 'auto-fix')
             .map(v => v.ruleId || v.type)
         )];
+        const manualIds = [...new Set(
+          audit.violations
+            .filter(v => CANONICAL_RULES[v.type]?.mode !== 'auto-fix')
+            .map(v => v.ruleId || v.type)
+        )];
         const nextActions = audit.violations.length > 0
           ? fixableIds.length > 0
-            ? (input.path
-                ? [`Auto-fixable (${fixableIds.join(', ')}): sloppy fix ${input.path} --only ${fixableIds.join(',')} --diff`, `Re-run: sloppy check ${input.path}`]
-                : [`Run sloppy_fix with only: ${JSON.stringify(fixableIds)} and write:false, then re-run sloppy_check`])
+            ? [
+                input.path
+                  ? `Auto-fixable (${fixableIds.join(', ')}): sloppy fix ${input.path} --only ${fixableIds.join(',')} --diff`
+                  : `Run sloppy_fix with only: ${JSON.stringify(fixableIds)} and write:false`,
+                ...(manualIds.length > 0 ? [`Manually edit remaining findings (${manualIds.join(', ')}); auto-fix does not redesign layout or UX.`] : []),
+                ...(input.path ? [`Re-run: sloppy check ${input.path}`] : ['Re-run sloppy_check after edits'])
+              ]
             : ['Manual repair required (no auto-fix rules matched); fix flagged lines and re-run sloppy_check']
           : [];
         const compactViolations = audit.violations.map(v => {
