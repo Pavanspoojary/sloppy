@@ -318,12 +318,12 @@ Published under the `@sloppy-ai` npm organization:
 | :--- | :--- | :--- |
 | [`@sloppy-ai/cli`](https://www.npmjs.com/package/@sloppy-ai/cli) | Developer CLI, setup orchestrator, and CI quality gate | `1.4.0` |
 | [`@sloppy-ai/core`](https://www.npmjs.com/package/@sloppy-ai/core) | Core rules, scoring engine, AST fixers, and repair planner | `1.4.0` |
-| [`@sloppy-ai/mcp`](https://www.npmjs.com/package/@sloppy-ai/mcp) | Lean 5-tool Model Context Protocol server for AI agents | `1.1.0` |
+| [`@sloppy-ai/mcp`](https://www.npmjs.com/package/@sloppy-ai/mcp) | Lean 5-tool Model Context Protocol server for AI agents | `1.4.0` |
 | [`@sloppy-ai/kit`](https://www.npmjs.com/package/@sloppy-ai/kit) | Portable React craft primitives (`Stage`, `Window`, `Follow`, `Fly`, `Expand`) | `1.1.0` |
 | [`@sloppy-ai/verify`](https://www.npmjs.com/package/@sloppy-ai/verify) | Geometric, rendered contrast, tell, and motion verification engine | `1.4.0` |
 | [`@sloppy-ai/skill`](https://www.npmjs.com/package/@sloppy-ai/skill) | Universal coordinator skill with 8 reference manuals | `1.10.0` |
 | [`@sloppy-ai/skill-ui`](https://www.npmjs.com/package/@sloppy-ai/skill-ui) | Specialist skill: visual surfaces, elevation, monochromatic ground | `1.4.0` |
-| [`@sloppy-ai/skill-code`](https://www.npmjs.com/package/@sloppy-ai/skill-code) | Specialist skill: TypeScript architecture, a11y, comment hygiene | `1.4.0` |
+| [`@sloppy-ai/skill-code`](https://www.npmjs.com/package/@sloppy-ai/skill-code) | Specialist skill: TypeScript architecture, a11y, comment hygiene | `1.4.1` |
 | [`@sloppy-ai/skill-copywriting`](https://www.npmjs.com/package/@sloppy-ai/skill-copywriting) | Specialist skill: word budgeting, anti-cliche, concrete proof | `1.4.0` |
 | [`@sloppy-ai/skill-human`](https://www.npmjs.com/package/@sloppy-ai/skill-human) | Specialist skill: engineering authenticity and real domain nouns | `1.4.0` |
 | [`@sloppy-ai/skill-layoutmobile`](https://www.npmjs.com/package/@sloppy-ai/skill-layoutmobile) | Specialist skill: responsive framing and breaking boxed cards | `1.4.0` |
