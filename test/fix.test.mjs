@@ -94,3 +94,85 @@ test('autofix replaces gradients with a flat neutral surface, not new slop', () 
   assert.ok(/bg-neutral-900|bg-neutral-50/.test(result.transformedCode), 'the replacement must be a flat neutral surface');
   assert.equal(/from-purple|to-indigo/.test(result.transformedCode), false);
 });
+
+test('autofix transforms clipped gradient heading text into solid high-contrast typography (VIS-01)', () => {
+  const snippet = `export function Hero() {
+  return (
+    <h1 className="text-5xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-500 to-red-500">
+      Supercharge your workflow
+    </h1>
+  );
+}`;
+  const result = transformSlopToCraft(snippet, { look: 'stageshow' });
+  assert.equal(/bg-clip-text/.test(result.transformedCode), false, 'bg-clip-text must be removed');
+  assert.equal(/text-transparent/.test(result.transformedCode), false, 'text-transparent must be removed');
+  assert.equal(/from-purple-400/.test(result.transformedCode), false, 'gradient stops must be removed');
+  assert.ok(result.transformedCode.includes('text-neutral-100 font-semibold tracking-tight'), 'high-contrast heading typography must be applied');
+  assert.equal(result.changesApplied > 0, true);
+
+  // Verify idempotence
+  const second = transformSlopToCraft(result.transformedCode, { look: 'stageshow' });
+  assert.equal(second.changesApplied, 0);
+  assert.equal(second.transformedCode, result.transformedCode);
+});
+
+test('autofix transforms transition-all into explicit property transitions (MOT-06)', () => {
+  const snippet = `export function Card() {
+  return <div className="p-4 transition-all duration-300">Content</div>;
+}`;
+  const result = transformSlopToCraft(snippet);
+  assert.equal(/transition-all\b/.test(result.transformedCode), false, 'transition-all must be replaced');
+  assert.ok(result.transformedCode.includes('transition-[color,background-color,border-color,opacity,transform]'));
+
+  // Verify idempotence
+  const second = transformSlopToCraft(result.transformedCode);
+  assert.equal(second.changesApplied, 0);
+  assert.equal(second.transformedCode, result.transformedCode);
+});
+
+test('autofix injects tactile micro-interactions on sterile buttons (LIV-01)', () => {
+  const snippet = `export function Controls() {
+  return (
+    <div className="flex gap-2">
+      <button className="px-4 py-2 bg-neutral-900 text-white rounded-lg">Submit</button>
+    </div>
+  );
+}`;
+  const result = transformSlopToCraft(snippet, { look: 'stageshow' });
+  assert.ok(result.transformedCode.includes('hover:'), 'hover micro-interaction must be added');
+  assert.ok(result.transformedCode.includes('active:scale-[0.98]'), 'active press micro-interaction must be added');
+  assert.ok(result.transformedCode.includes('focus-visible:ring-1'), 'focus ring must be added');
+
+  // Verify idempotence
+  const second = transformSlopToCraft(result.transformedCode, { look: 'stageshow' });
+  assert.equal(second.changesApplied, 0);
+  assert.equal(second.transformedCode, result.transformedCode);
+});
+
+test('autofix replaces colored glow shadows with crisp neutral 1px border (VIS-07)', () => {
+  const snippet = `export function GlowingCard() {
+  return <div className="p-6 rounded-xl bg-neutral-900 shadow-lg shadow-purple-500/25">Panel</div>;
+}`;
+  const result = transformSlopToCraft(snippet, { look: 'stageshow' });
+  assert.equal(/shadow-purple-500/.test(result.transformedCode), false, 'colored glow shadow must be removed');
+  assert.ok(result.transformedCode.includes('border-neutral-800/80 shadow-sm'));
+
+  // Verify idempotence
+  const second = transformSlopToCraft(result.transformedCode, { look: 'stageshow' });
+  assert.equal(second.changesApplied, 0);
+  assert.equal(second.transformedCode, result.transformedCode);
+});
+
+test('autofix strips raw emojis from UI button labels (MED-01)', () => {
+  const snippet = `export function AiButton() {
+  return <button className="px-4 py-2 hover:bg-neutral-800">✨ Generate with AI</button>;
+}`;
+  const result = transformSlopToCraft(snippet);
+  assert.equal(/✨/.test(result.transformedCode), false, 'raw emoji must be stripped');
+  assert.ok(result.transformedCode.includes('>Generate with AI<'));
+
+  // Verify idempotence
+  const second = transformSlopToCraft(result.transformedCode);
+  assert.equal(second.changesApplied, 0);
+  assert.equal(second.transformedCode, result.transformedCode);
+});
