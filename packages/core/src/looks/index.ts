@@ -1,5 +1,7 @@
 import { REFERO_LOOKS } from './refero.js';
 
+import { resolveMaterial, type LookMaterial } from './material.js';
+
 export interface LookSource {
   provider: 'refero';
   site: string;
@@ -21,6 +23,12 @@ export interface LookDefinition {
   textMuted: string;
   fontSans?: string;
   fontMono?: string;
+  radius?: number;
+  typeScale?: { display: number; heading: number; body: number; label: number };
+  density?: 'compact' | 'comfortable' | 'spacious';
+  layoutMotif?: string;
+  componentIdentity?: string;
+  motion?: { fast: number; base: number; slow: number; easeEnter: string; signature: string };
   source?: LookSource;
   cssVariables: Record<string, string>;
 }
@@ -214,6 +222,7 @@ export interface MaterialDefinition {
     color: string;
     glow?: string;
   };
+  material: LookMaterial;
   cssVariables: Record<string, string>;
   sizeBytes: number; // Guaranteed <= 8192 bytes (<= 8 KB)
 }
@@ -221,6 +230,7 @@ export interface MaterialDefinition {
 export function toMaterial(look: LookDefinition): MaterialDefinition {
   const json = JSON.stringify(look);
   const sizeBytes = Buffer.byteLength(json, 'utf8');
+  const material = resolveMaterial(look);
   return {
     name: look.name,
     theme: look.theme,
@@ -245,6 +255,7 @@ export function toMaterial(look: LookDefinition): MaterialDefinition {
     accent: {
       color: look.accent
     },
+    material,
     cssVariables: look.cssVariables,
     sizeBytes
   };
@@ -261,3 +272,5 @@ export function getLook(name: string): LookDefinition {
 }
 
 export * from './history.js';
+export * from './deal.js';
+export * from './material.js';
