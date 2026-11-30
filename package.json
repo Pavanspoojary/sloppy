@@ -19,6 +19,7 @@
     "rules:sync": "node scripts/sync-rules.mjs",
     "rules:check": "node scripts/sync-rules.mjs --check",
     "verify:all": "npm run typecheck && npm run test",
+    "bench:rules": "node scripts/benchmark.mjs",
     "mcp": "node packages/mcp/bin/sloppy-mcp.js",
     "audit": "node packages/cli/bin/sloppy.js audit",
     "sloppy": "node packages/cli/bin/sloppy.js"
