@@ -75,3 +75,20 @@ AI agents blindly insert sparkles or magic wands on generic buttons (`MED-02`).
 - **Card Proliferation**: Avoid wrapping every text line or list item in its own bordered card (`rounded-xl border p-4 bg-card`). Use clean typographic hierarchy and 1px dividers (`divide-y divide-neutral-800/60`).
 - **Surface Elevation Restraint**: Maximum 2 surface steps on a single screen (e.g., Step 0 Canvas -> Step 1 Stage -> Step 2 Item). Never create Step 3 nested panels within Step 2 panels unless it is an active modal dialog.
 - **Restrained Visual Signals**: Use a single accent color across the entire view. Never combine emerald badges, purple cards, blue CTAs, and amber highlights simultaneously.
+
+---
+
+## 6. Stageshow Visual Craft Overhaul (Tangible Style Transforms)
+
+When eliminating AI slop, apply these exact styling transformations directly to component classes:
+
+| Slop Anti-Pattern | AI Default Classes | Stageshow Craft Replacement |
+| :--- | :--- | :--- |
+| **Hero Gradient Text** (`VIS-01`) | `bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-600` | `text-neutral-100 font-semibold tracking-tight` |
+| **Monotone Flat Cards** (`STR-03`) | `rounded-xl border border-zinc-700 bg-zinc-800 shadow-md` | `rounded-xl border border-neutral-800/80 bg-neutral-900/80 hover:border-neutral-700 transition-colors duration-150` |
+| **Sterile Dead Button** (`LIV-01`) | `px-4 py-2 bg-blue-600 text-white rounded-lg` | `px-4 py-2 bg-blue-600 text-white rounded-lg transition-colors duration-150 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400` |
+| **Colored Glow Shadows** (`VIS-07`) | `shadow-lg shadow-purple-500/25` or `shadow-[0_0_50px_rgba(...)]` | `border border-neutral-800/80 shadow-sm` |
+| **Transition All Slop** (`MOT-06`) | `transition-all duration-300` | `transition-[color,background-color,border-color,opacity,transform] duration-150 ease-out` |
+| **Raw Decorative Emoji** (`MED-01`) | `<button>✨ Generate with AI</button>` | `<button className="flex items-center gap-2"><Zap className="w-4 h-4 text-neutral-400" />Generate</button>` |
+| **Low Contrast Gray** (`VIS-08`) | `text-xs text-gray-500` on dark | `text-xs text-neutral-400 leading-relaxed` |
+

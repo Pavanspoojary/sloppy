@@ -52,18 +52,28 @@ Deep topic guides (open only when needed): `references/craft.md`, `references/fr
 
 Use the 5 primary MCP tools with compact/summary flags to keep context lean:
 - `sloppy_check({ path, strict: true, compact: true })` — Run before and after edits; `compact: true` skips prose rubric feedback.
-- `sloppy_plan({ path, look })` — Dry-run repair plan and unified diff.
-- `sloppy_fix({ path, only: [1, "VIS-02"], write: true })` — Surgical rewrite protected by the `--kept` wiring guard (`href`, `onClick`, form controls, headings). Omits duplicate `transformedCode` when `write: true`.
+- `sloppy_plan({ path, look })` — Dry-run repair plan and unified diff with high-craft styling.
+- `sloppy_fix({ path, look: "stageshow", only: [1, "VIS-02"], write: true })` — Surgical rewrite protected by the `--kept` wiring guard (`href`, `onClick`, form controls, headings). Automatically applies Stageshow-grade visual styling, tight typography, crisp 1px borders, and micro-interactions.
 - `sloppy_catalog({ query, type, detail: "summary", limit: 10 })` — Search 5 MIT component libs (`stageshow`, `shadcn`, `motion-primitives`, `magicui`, `kokonutui`), 21 permissive motion ecosystems (`type: "motion"`), 74 patterns, 10 archetypes, and decoupled materials (`looks`). Pass `detail: "full"` only for source snippets.
 - `sloppy_rules({ topic, ruleId, tier, compact: true })` — Query guidelines, project stack (`topic: "stack"`), or single canonical rules (`ruleId: "MOT-03"`).
 
-**A scan or `sloppy_fix` is not a UI redesign.** Auto-fixes cover only a few safe, mechanical rules; layout, surface hierarchy, responsive framing, and most motion findings need contextual edits. When asked to remove UI slop, use findings as a brief, edit the relevant source to make visible improvements, then inspect the rendered result at desktop and mobile widths. Do not report success from a clean scan alone; say so when no visible change was made.
+**Mandatory Active UI/UX Transformation (Stageshow Visual Craft Overhaul)**:
+When removing AI slop from a project, never stop at reporting linter warnings or passive diagnoses. Actively refactor the component's CSS, styling, layout, and interaction states to Stageshow quality:
+1. **Solid, Tight Typography (`VIS-01`)**: Replace clipped transparent gradient text (`bg-clip-text text-transparent bg-gradient-to-r...`) on headings with solid high-contrast bold typography and tight tracking (`text-neutral-100 font-semibold tracking-tight` or light `text-neutral-900 font-semibold tracking-tight`).
+2. **Stepped Surface Elevation (`STR-03`)**: Replace repetitive flat panels with disciplined 3-tier surface hierarchy: Canvas Step 0 (`bg-neutral-950`), Stage Step 1 (`bg-neutral-900/90 border border-neutral-800/80`), Elevated Card Step 2 (`bg-neutral-800/60 border border-neutral-700/60`).
+3. **Crisp 1px Boundaries & No Glow Shadows (`VIS-07`)**: Eliminate colored ambient glows (`shadow-purple-500/50`) and blurry glassmorphism (`backdrop-blur-xl bg-white/10`). Replace with hairline 1px borders (`border border-neutral-800/80 shadow-sm`).
+4. **Living Tactile Micro-Interactions (`LIV-01`)**: Eliminate sterile, dead buttons. Every interactive button, link, and control must provide immediate physical hover, active press (`active:scale-[0.98]`), and focus ring feedback (`transition-colors duration-150 hover:bg-neutral-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-400`).
+5. **Snappy Explicit Transitions (`MOT-06`, `MOT-07`)**: Replace layout-thrashing `transition-all` with targeted property transitions (`transition-[color,background-color,border-color,opacity,transform] duration-150 ease-out`). Replace sluggish durations (`duration-500`) with snappy 150-200ms feedback.
+6. **Asymmetric Bento Framing (`STR-01`, `STR-02`)**: Eliminate repetitive 3x3 uniform boxed cards. Restructure grids into asymmetric bento layouts with one clear hero card (`col-span-2`), secondary satellites, and edge bleeds (`>=66%` stage coverage).
+
+Do not report completion until tangible, visible changes in UI styling, CSS, and layout have been verified in the code.
 
 ```bash
 # Fast agent CLI gates
 sloppy check src/ --changed --strict --compact --json
 sloppy audit src/ --code --strict --compact --json
-sloppy audit src/Hero.tsx --mode after && sloppy fix src/Hero.tsx --only 1,3 --write
+sloppy fix src/Hero.tsx --stageshow --write
+sloppy fix src/Hero.tsx --only 1,3 --write
 sloppy verify http://127.0.0.1:1355 --a11y --multi-width
 sloppy verify http://127.0.0.1:1355 --motion sloppy.motion.json
 sloppy brief "<project brief>" --write && sloppy looks --deal
