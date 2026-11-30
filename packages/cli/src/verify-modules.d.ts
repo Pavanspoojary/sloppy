@@ -140,6 +140,37 @@ declare module '@sloppy/verify/accessibility' {
   export * from '@sloppy-ai/verify/accessibility';
 }
 
+declare module '@sloppy-ai/verify/tells' {
+  export interface TellFinding {
+    rule: string;
+    message: string;
+    severity: 'critical' | 'high' | 'medium' | 'low';
+    confidence: 'high' | 'medium' | 'low';
+    objective: boolean;
+    evidence: {
+      kind: string;
+      description: string;
+      selector?: string;
+      viewport?: { width: number; height: number };
+    };
+  }
+  export interface TellResult {
+    target: string;
+    ok: boolean;
+    mode: 'browser';
+    findings: TellFinding[];
+    checked: string[];
+    summary: string;
+    unavailable?: string;
+  }
+  export function auditTellSnapshot(snapshot: unknown, options?: { allowAccents?: string[]; viewport?: { width: number; height: number } }): { ok: boolean; findings: TellFinding[]; checked: string[] };
+  export function runTellAudit(target: string, options?: { timeoutMs?: number; width?: number; height?: number; allowAccents?: string[]; browser?: unknown }): Promise<TellResult>;
+}
+
+declare module '@sloppy/verify/tells' {
+  export * from '@sloppy-ai/verify/tells';
+}
+
 declare module '@sloppy/verify/motion-interactions' {
   export * from '@sloppy-ai/verify/motion-interactions';
 }

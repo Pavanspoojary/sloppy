@@ -9,6 +9,7 @@
     "./verification": "./verification.mjs",
     "./multi-width": "./multi-width.mjs",
     "./accessibility": "./accessibility.mjs",
+    "./tells": "./tells.mjs",
     "./motion-interactions": "./motion-interactions.mjs",
     "./browser": "./browser.mjs"
   },
@@ -26,7 +27,8 @@
     "motion-watch.mjs",
     "motion-interactions.mjs",
     "multi-width.mjs",
-    "accessibility.mjs"
+    "accessibility.mjs",
+    "tells.mjs"
   ],
   "publishConfig": {
     "access": "public"
