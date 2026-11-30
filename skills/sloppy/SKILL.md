@@ -2,7 +2,7 @@
 name: sloppy
 description: The AI slop UI & motion fixer. Eliminates purple gradients, sparkle icons, boxed cards, floating frames, unearned loops, fade-up-everything scroll reveals, slow hovers, marquees without pause, and low-evidence TypeScript via 3-tier severity gates (Floor/Reflex/Finish), wiring guards, multi-width checks, decoupled looks, and MCP tools.
 metadata:
-  version: 1.6.0
+  version: 1.10.0
 ---
 
 # Sloppy: Anti-Slop Engine

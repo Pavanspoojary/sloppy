@@ -1,6 +1,6 @@
 {
   "name": "@sloppy-ai/cli",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Developer CLI for Sloppy: The AI Slop UI Fixer",
   "type": "module",
   "bin": {
@@ -22,9 +22,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@sloppy-ai/core": "^1.1.0",
+    "@sloppy-ai/core": "^1.4.0",
     "@sloppy-ai/mcp": "^1.1.0",
-    "@sloppy-ai/verify": "^1.1.0"
+    "@sloppy-ai/verify": "^1.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
