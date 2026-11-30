@@ -11,34 +11,15 @@ Eliminate AI UI and TypeScript slop with deterministic source scanning, 3-tier s
 
 ---
 
-## The Ponytail Lazy UI Design Ladder (Anti-Overengineering)
+## The Ponytail Lazy UI Ladder
 
-"The best UI is the UI you never had to render." When designing or implementing UI, AI agents must climb the Ponytail UI Ladder and stop at the lowest rung that solves the user's immediate need:
+"The best UI is the UI you never had to render." Climb this ladder and stop at the lowest rung that solves the request:
 
-1. **Rung 1: UI YAGNI (You Aren't Gonna Need It)**
-   - Question every single visual widget, filter pill, search bar, secondary tab, export menu, and settings modal.
-   - If the user or spec did not explicitly ask for it, **do not build it**. Never generate speculative dashboard clutter or decorative chrome to "fill space".
-2. **Rung 2: Native Platform Primitives First**
-   - Reach for native HTML and CSS before reaching for bespoke component wrappers or hand-rolled div soup:
-     - Use `<button type="button">` (not clickable `<div>` with state).
-     - Use `<dialog>` or native modal mechanisms.
-     - Use `<input type="date">`, `<select>`, `<input type="checkbox">` before assembling a 250-line custom dropdown.
-     - Use standard CSS grid/flexbox, `:has()`, and `accent-color` before adding layout calculation libraries.
-3. **Rung 3: Single Surface Elevation (No Nested Card Bloat)**
-   - Stop nesting cards inside cards inside cards (`border border-neutral-800 rounded-xl p-4`).
-   - Use 1 clean, restrained surface step (`0 -> 1 -> 2`). Separate sub-items with clean vertical whitespace, subtle dividers (`divide-y divide-neutral-800/60`), or quiet indentation—never another bordered card container.
-4. **Rung 4: Restrained Motion & Functional Transitions**
-   - Motion is strictly functional: orient spatial hierarchy on state changes.
-   - Keep one motion contract: three durations (`150-200ms` hover/press, `200-300ms` small surfaces, `300-500ms` sheets), one entrance `ease-out` curve, springs only for gestures, one signature move per page. Never animate keyboard-repeated actions, and never use `transition: all` (`MOT-06`).
-   - Prefer standard CSS transitions over heavy physics engines. Animate `transform`/`opacity`, never layout geometry (`MOT-04`).
-   - Zero decorative infinite loops (`animate-bounce`, continuous rotation, unearned shimmers) and no unguarded CSS loops (`MOT-01`, `MOT-12`). Never autoplay a marquee, logo strip, or video longer than five seconds without a keyboard pause control (`MOT-09`), and never flash above three times per second (`MOT-10`).
-   - Hover and press feedback inside ~300ms (`MOT-07`); entrances from `0.9-0.96` scale, never `scale(0)` (`MOT-11`); no parallax, fixed backgrounds, or 3D tilt without reduced-motion guards (`MOT-13`); no hover lift on surfaces that are not clickable (`MOT-14`).
-   - One entrance motif per page: never the same fade-up on four or more blocks, and never mount motion on headings, paragraphs, or nav (`MOT-15`). Routine surfaces enter on `ease-out`, not an overshoot/elastic `cubic-bezier` (`MOT-16`); `will-change` is hinted around one known animation, not left on everywhere (`MOT-17`). When `DESIGN.md` declares a motion scale, stay on it; a duration beyond the declared slow token is off-contract (`MOT-18`).
-   - Never hide first-screen content behind scroll reveals: no fade-up on every section (`MOT-08`). Always guard with `useReducedMotion()` / `prefers-reduced-motion` (`MOT-03`).
-5. **Rung 5: Radical Information & Copy Restraint**
-   - Strict word budget: 3–7 words per hero/card headline.
-   - Never invent marketing cheerleading or fake analytics stats.
-   - Use quiet neutral placeholder rows (`<Bar />` / `<div className="h-2 w-16 bg-muted rounded" />`) for peripheral secondary data.
+1. **UI YAGNI**: Never add unrequested widgets, filter pills, search bars, extra tabs, or modals to fill space.
+2. **Native First**: Use `<button type="button">`, `<dialog>`, `<select>`, `<input>`, CSS Grid/Flexbox, `:has()`, and `accent-color` before custom div soup or layout libs.
+3. **Single Surface**: Step 1 clean elevated surface (`0 -> 1 -> 2`). Separate items with whitespace or `divide-y`, never nested bordered cards.
+4. **Restrained Motion**: One contract (`150-200ms` hover, `200-300ms` panels, `300-500ms` sheets), `ease-out` entrances from `0.9-0.96` (`MOT-11`, `MOT-16`), `transform`/`opacity` only (`MOT-04`), no `transition: all` (`MOT-06`), no `scale(0)` (`MOT-11`), no static hover lift (`MOT-14`), no scroll-reveal saturation (`MOT-08`), no uniform fade-up (`MOT-15`), no permanent `will-change` (`MOT-17`), no off-contract durations (`MOT-18`). Always guard reduced motion (`MOT-03`, `MOT-12`, `MOT-13`), add pause controls to autoplay (`MOT-09`), never flash >3/sec (`MOT-10`), and avoid unearned loops (`MOT-01`, `MOT-02`).
+5. **Copy Budget**: 3-7 words per headline. Zero hype or fake stats. Use `<Bar />` placeholders for secondary data.
 
 ---
 
@@ -101,10 +82,10 @@ the labeled protocol in `benchmarks/EVALUATION.md`; regression fixtures alone ar
 
 ## Core Craft Summary (7 Rules)
 
-1. **Ground & Elevate**: Step surfaces `0 -> 1 -> 2 -> 3` (`bg-neutral-950` -> `neutral-900` -> `neutral-800`) instead of wrapping everything in identical bordered cards.
-2. **Budget Copy**: Keep 3–7 real strings per hero/illustration (`<Bar />` for filler copy); no lorem ipsum or invented round-number metrics.
-3. **Frame & Bleed**: Fill `>= 66%` of stage width and bleed filler off at least one edge; test across 8 widths (375px–1920px).
-4. **Purposeful Motion**: Guard all animations with `useReducedMotion()` / `prefers-reduced-motion` (`MOT-03`), animate `transform`/`opacity` only (`MOT-04`), avoid static infinite loops (`MOT-02`), and clean up Three.js/R3F/Pixi/Lenis/Lottie instances (`MOT-05`). Keep a single motion contract: `transition` property lists (`MOT-06`), feedback inside ~300ms (`MOT-07`), no scroll-reveal saturation (`MOT-08`), a pause control for autoplay (`MOT-09`), no flashing (`MOT-10`), entrances from `0.9-0.96` (`MOT-11`), reduced-motion-guarded CSS loops (`MOT-12`), small guarded parallax/tilt (`MOT-13`), no hover lift on static surfaces (`MOT-14`), one entrance motif (`MOT-15`), `ease-out` instead of overshoot on routine surfaces (`MOT-16`), no permanent `will-change` layers (`MOT-17`), and no duration beyond the motion scale declared in `DESIGN.md` (`MOT-18`).
-5. **Authentic Chrome & Icons**: Use product-appropriate icons (`Activity`, `Zap`, `Terminal`, `Database`), never decorative sparkles or raw emojis (`MED-01`).
+1. **Ground & Elevate**: Step surfaces `0 -> 1 -> 2 -> 3` (`bg-neutral-950` -> `neutral-900` -> `neutral-800`); avoid identical bordered cards.
+2. **Budget Copy**: Keep 3-7 real strings per hero/illustration (`<Bar />` for filler); no lorem ipsum or invented round-number metrics.
+3. **Frame & Bleed**: Fill `>= 66%` of stage width and bleed filler off one edge; verify across 8 widths (375px-1920px).
+4. **Purposeful Motion**: Guard reduced motion (`MOT-03`, `MOT-12`, `MOT-13`), animate `transform`/`opacity` (`MOT-04`), clean up WebGL/Lottie/Lenis (`MOT-05`), and keep feedback <300ms (`MOT-07`).
+5. **Authentic Chrome & Icons**: Use semantic icons (`Activity`, `Zap`, `Terminal`, `Database`), never decorative sparkles or raw emojis (`MED-01`).
 6. **TypeScript Honesty**: Zero `as unknown as T`, unvalidated `any`/`unknown` returns, `Record<string, any>`, or `foo!.bar`. Strict ignores require rationale (`// sloppy-ignore-next-line RULE -- reason`).
-7. **Target Grade A+ (>=95/100)**: Run `sloppy rubric <file>` and `sloppy check --strict` before declaring completion. Keep code and docs free of emojis and follow Conventional Commits.
+7. **Target Grade A+ (>=95/100)**: Run `sloppy rubric <file>` and `sloppy check --strict` before completion. Keep code and docs emoji-free and use Conventional Commits.

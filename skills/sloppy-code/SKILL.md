@@ -95,7 +95,7 @@ AI agents often fabricate type safety that compiles without runtime guarantees:
   - Always reach for `<button type="button">` over `<div onClick=... role="button">`.
   - Always reach for native `<dialog>` or native form controls (`<input type="date">`, `<select>`, `<input type="checkbox">`) before hand-rolling 300 lines of custom dropdown or modal state.
 - **CSS Transitions Over Heavy Runtime Engines**:
-  - Use simple CSS transitions (`transition-all duration-150 ease-out`) for hover, focus, and state reveals.
+  - Use explicit CSS transitions (`transition-[color,background-color,border-color,opacity,transform] duration-150 ease-out`) for hover, focus, and state reveals. Never use `transition-all` (`MOT-06`).
   - Never import external physics libraries when 2 lines of CSS transitions accomplish the same user orientation.
 - **Minimal State Complexity**:
   - Compute values in-render where possible; avoid redundant `useState` + `useEffect` chains that lead to synchronization bugs and layout thrashing.
