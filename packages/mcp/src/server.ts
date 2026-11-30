@@ -79,25 +79,25 @@ export const PRIMARY_TOOLS: Tool[] = [
   },
   {
     name: 'sloppy_plan',
-    description: 'Generate dry-run repair plan and unified diff.',
+    description: 'Generate dry-run repair plan and unified diff with high-craft styling.',
     inputSchema: {
       type: 'object',
       properties: {
         code: { type: 'string', description: 'Source code string' },
         path: { type: 'string', description: 'File path' },
-        look: { type: 'string', description: 'Design look (default linear)', default: 'linear' }
+        look: { type: 'string', description: 'Design look (e.g. stageshow, linear, radix, minimal; default linear)', default: 'linear' }
       }
     }
   },
   {
     name: 'sloppy_fix',
-    description: 'Apply safe craft transforms with wiring guard and syntax check.',
+    description: 'Apply safe craft and Stageshow visual styling transforms with wiring guard and syntax check.',
     inputSchema: {
       type: 'object',
       properties: {
         code: { type: 'string', description: 'Source code string' },
         path: { type: 'string', description: 'File path' },
-        look: { type: 'string', description: 'Design look (default linear)', default: 'linear' },
+        look: { type: 'string', description: 'Design look (e.g. stageshow, linear, radix, minimal; default linear)', default: 'linear' },
         write: { type: 'boolean', description: 'Write changes to disk (default false)', default: false },
         includeCode: { type: 'boolean', description: 'Include full transformedCode when write=true' },
         only: {

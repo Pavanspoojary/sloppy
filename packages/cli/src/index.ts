@@ -896,7 +896,8 @@ export async function runCli(args: string[]) {
       const shouldCheck = args.includes('--check');
       const checkWiring = !args.includes('--no-kept');
       const lookIdx = args.indexOf('--look');
-      const look = lookIdx !== -1 && args[lookIdx + 1] ? (args[lookIdx + 1] as any) : 'linear';
+      const stageshowFlag = args.includes('--stageshow');
+      const look = stageshowFlag ? 'stageshow' : (lookIdx !== -1 && args[lookIdx + 1] ? (args[lookIdx + 1] as any) : 'linear');
       const onlyIdx = args.indexOf('--only');
       const onlyParam = onlyIdx !== -1 && args[onlyIdx + 1] ? args[onlyIdx + 1].split(',').map(s => s.trim()) : undefined;
 
@@ -910,7 +911,7 @@ export async function runCli(args: string[]) {
       } else {
         const target = args[1];
         if (!target || target.startsWith('-')) {
-          const message = 'Usage: sloppy fix <file> [--diff|--check|--write] [--look <look>] [--only <ids>] [--json]  |  sloppy fix --stdin';
+          const message = 'Usage: sloppy fix <file> [--diff|--check|--write] [--look <look>|--stageshow] [--only <ids>] [--json]  |  sloppy fix --stdin';
           if (json) emitJson({ ok: false, error: message }); else console.error(`[ERROR] ${message}`);
           process.exitCode = 2;
           break;

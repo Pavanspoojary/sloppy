@@ -1,6 +1,6 @@
 {
   "name": "@sloppy-ai/mcp",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Model Context Protocol (MCP) server for Sloppy: The AI Slop UI Fixer",
   "type": "module",
   "bin": {
@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@sloppy-ai/core": "^1.4.0"
+    "@sloppy-ai/core": "^1.4.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
